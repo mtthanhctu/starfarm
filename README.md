@@ -292,7 +292,7 @@ CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the tests on Li
 | [research/docs/](research/docs/) | AgriSignal README, benchmark, Battambang and cross-corpus evaluations |
 | [DESIGN.md](DESIGN.md) | UI design language |
 
-## Citation
+<!-- ## Citation
 
 If you use Starfarm, please cite:
 
@@ -304,7 +304,7 @@ If you use Starfarm, please cite:
   booktitle = {Proceedings of COLING 2027: System Demonstrations},
   year      = {2027},
   note      = {Under review}
-}
+} -->
 ```
 
 ## License
@@ -313,6 +313,6 @@ Code: [Apache License 2.0](LICENSE). Third-party components keep their own licen
 
 ## Acknowledgements
 
-Starfarm combines the **STAR-FRAM** web platform (Quoc-Khang Tran) with the **AgriSignal 3.5** adoption-signal engine. It is developed at the College of ICT, Can Tho University, Vietnam. Starfarm supports SDG 2 (zero hunger) and SDG 13 (climate action) by tracking climate-smart practices.
+Starfarm combines the **STAR-FARM** web platform with the **AgriSignal 3.5** adoption-signal engine. It is developed at the College of ICT, Can Tho University, Vietnam. Starfarm supports SDG 2 (zero hunger) and SDG 13 (climate action) by tracking climate-smart practices.
 
 Contact: Thanh Ma — <mtthanh@ctu.edu.vn>
