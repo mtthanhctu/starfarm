@@ -1,0 +1,366 @@
+{% extends "base.html" %}
+{% set active_page = "dashboard" %}
+
+{% block title %}Dashboard | Starfarm{% endblock %}
+
+{% block extra_styles %}
+    /* App card hover lift */
+    .app-card {
+      transition: transform 0.2s cubic-bezier(0.16,1,0.3,1), box-shadow 0.2s;
+    }
+    .app-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 40px rgba(28,28,28,0.08);
+    }
+{% endblock %}
+
+{% block content %}
+  <!-- Main Content -->
+  <main class="max-w-[1440px] mx-auto px-6 lg:px-12 w-full flex-grow flex flex-col pt-8 mb-16">
+
+    {% if success %}
+    <div id="success-alert" data-auto-dismiss="5000" class="animate-slide-down flex items-center justify-between gap-3 p-4 mb-6 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm" role="alert">
+      <div class="flex items-center gap-3">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0">
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+          <polyline points="22 4 12 14.01 9 11.01"></polyline>
+        </svg>
+        <span>{{ success }}</span>
+      </div>
+      <button onclick="dismissAlert('success-alert')" class="text-emerald-500 hover:text-emerald-700 focus:outline-none cursor-pointer p-0.5 rounded-lg hover:bg-emerald-100/50 transition-colors duration-150" aria-label="Close alert">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </div>
+    {% endif %}
+
+    {% if error %}
+    <div id="error-alert" class="animate-slide-down flex items-center justify-between gap-3 p-4 mb-6 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm" role="alert">
+      <div class="flex items-center gap-3">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="12"></line>
+          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+        <span>{{ error }}</span>
+      </div>
+      <button onclick="dismissAlert('error-alert')" class="text-red-400 hover:text-red-600 focus:outline-none cursor-pointer p-0.5 rounded-lg hover:bg-red-100/50 transition-colors duration-150" aria-label="Close alert">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </div>
+    {% endif %}
+
+    <!-- ============================================================ -->
+    <!-- ADMIN VIEW: User Management Panel                            -->
+    <!-- ============================================================ -->
+    {% if is_admin and view == 'admin' %}
+    <div class="animate-fade-in grid grid-cols-1 lg:grid-cols-[400px_1fr] gap-8 items-start">
+
+      <!-- Create User Card -->
+      <div class="bg-[#fcfbf9] border border-[#eceae4] rounded-2xl p-6 lg:p-8 shadow-[0_4px_24px_rgba(28,28,28,0.03)] font-sans">
+        <h2 class="text-xl font-semibold tracking-tight mb-1">Create User</h2>
+        <p class="text-xs text-[#5f5f5d] leading-relaxed mb-6">
+          Create a new account for staff. Public registration is currently disabled.
+        </p>
+
+        <form action="/create-user" method="POST" class="space-y-4">
+          <div class="flex flex-col gap-1">
+            <label for="new_username" class="text-xs font-semibold uppercase tracking-wider text-[#1c1c1c]/70">Username</label>
+            <input
+              type="text"
+              id="new_username"
+              name="username"
+              required
+              placeholder="Enter username"
+              minlength="3"
+              autocomplete="off"
+              class="w-full px-3.5 py-2.5 text-sm bg-[#fbfaf7] border border-[#eceae4] rounded-lg transition-all duration-200 placeholder:text-[#5f5f5d]/60 hover:border-[#1c1c1c]/30 focus:outline-none focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/15"
+            >
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <label for="new_password" class="text-xs font-semibold uppercase tracking-wider text-[#1c1c1c]/70">Password</label>
+            <input
+              type="password"
+              id="new_password"
+              name="password"
+              required
+              placeholder="Enter password"
+              minlength="6"
+              autocomplete="new-password"
+              class="w-full px-3.5 py-2.5 text-sm bg-[#fbfaf7] border border-[#eceae4] rounded-lg transition-all duration-200 placeholder:text-[#5f5f5d]/60 hover:border-[#1c1c1c]/30 focus:outline-none focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/15"
+            >
+          </div>
+
+          <div class="flex items-center gap-2.5 py-2">
+            <input type="checkbox" id="is_admin" name="is_admin" value="true" class="w-4 h-4 cursor-pointer accent-emerald-500 rounded">
+            <label for="is_admin" class="text-xs font-medium text-[#1c1c1c]/80 cursor-pointer select-none">Grant administrator privileges (Admin)</label>
+          </div>
+
+          <button type="submit" class="btn-inset w-full py-2.5 bg-[#1c1c1c] text-white font-medium rounded-lg text-sm cursor-pointer transition-all duration-200 hover:bg-[#2e2e2e] active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-emerald-500/30">
+            Create account
+          </button>
+        </form>
+      </div>
+
+      <!-- User List Card -->
+      <div class="bg-[#fcfbf9] border border-[#eceae4] rounded-2xl p-6 lg:p-8 shadow-[0_4px_24px_rgba(28,28,28,0.03)]">
+        <h2 class="text-xl font-semibold tracking-tight mb-1">User List</h2>
+        <p class="text-xs text-[#5f5f5d] leading-relaxed mb-6">
+          All users registered in the system database.
+        </p>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-[#eceae4]">
+                <th class="py-3.5 px-4 text-[10px] font-bold uppercase tracking-wider text-[#5f5f5d]">Username</th>
+                <th class="py-3.5 px-4 text-[10px] font-bold uppercase tracking-wider text-[#5f5f5d]">Role</th>
+                <th class="py-3.5 px-4 text-[10px] font-bold uppercase tracking-wider text-[#5f5f5d] text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#eceae4]">
+              {% for u in users %}
+              <tr class="hover:bg-[#1c1c1c]/[0.015] transition-colors duration-150">
+                <td class="py-3.5 px-4 text-sm font-medium">{{ u.username }}</td>
+                <td class="py-3.5 px-4">
+                  {% if u.is_admin %}
+                    <span class="inline-block bg-[#1c1c1c] text-white text-[9px] uppercase font-bold tracking-widest px-2.5 py-0.5 rounded-full">Admin</span>
+                  {% else %}
+                    <span class="inline-block border border-[#eceae4] text-[#1c1c1c]/70 text-[9px] uppercase font-bold tracking-widest px-2.5 py-0.5 rounded-full">User</span>
+                  {% endif %}
+                </td>
+                <td class="py-3.5 px-4 text-right">
+                  {% if u.username != username %}
+                    <form action="/delete-user/{{ u.username }}" method="POST" class="delete-user-form m-0 inline-block" data-username="{{ u.username }}">
+                      <button type="submit" class="px-2.5 py-1 text-xs font-medium border border-red-300 text-red-600 rounded cursor-pointer bg-transparent transition-all duration-200 hover:bg-red-600 hover:text-white hover:border-red-600 active:scale-95">Delete</button>
+                    </form>
+                  {% else %}
+                    <span class="text-xs text-[#5f5f5d] italic">Current User</span>
+                  {% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- APPS VIEW: App Grid (for standard users OR admin in apps mode) -->
+    <!-- ============================================================ -->
+    {% else %}
+    <div class="animate-fade-in mt-8">
+      <div class="mb-8">
+        <h1 class="text-2xl font-semibold tracking-tight mb-1">Apps</h1>
+        <p class="text-sm text-[#5f5f5d]">Select a tool to get started with your agricultural data analysis.</p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+
+        <!-- Start here: connected pipeline -->
+        <a href="/pipeline" class="app-card block sm:col-span-2 lg:col-span-3 bg-gradient-to-r from-[#fcfbf9] to-emerald-50/60 border border-emerald-200 rounded-2xl p-6 shadow-[0_4px_24px_rgba(28,28,28,0.03)] no-underline text-inherit cursor-pointer">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-amber-500 flex items-center justify-center shadow-sm">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="2"></circle><circle cx="12" cy="12" r="2"></circle><circle cx="19" cy="12" r="2"></circle><line x1="7" y1="12" x2="10" y2="12"></line><line x1="14" y1="12" x2="17" y2="12"></line></svg>
+              </div>
+              <div>
+                <h3 class="text-base font-semibold tracking-tight">Innovation Pipeline <span class="text-[10px] uppercase font-bold tracking-widest text-emerald-700 ml-1">Start here</span></h3>
+                <p class="text-xs text-[#5f5f5d]">Links / text / YouTube → Ingest → Translate → NER → Spaces → PRAI → Adoption &amp; evidence → <strong>Innovation signals</strong>, in one run.</p>
+              </div>
+            </div>
+            <span class="text-xs font-semibold text-emerald-700 shrink-0">Run the pipeline →</span>
+          </div>
+        </a>
+
+        <!-- NER Tool Card -->
+        <a href="/ner" class="app-card block bg-[#fcfbf9] border border-[#eceae4] rounded-2xl p-6 shadow-[0_4px_24px_rgba(28,28,28,0.03)] no-underline text-inherit cursor-pointer">
+          <div class="flex items-center gap-3 mb-4">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-sm">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <line x1="16" y1="13" x2="8" y2="13"></line>
+                <line x1="16" y1="17" x2="8" y2="17"></line>
+                <line x1="10" y1="9" x2="8" y2="9"></line>
+              </svg>
+            </div>
+            <div>
+              <h3 class="text-base font-semibold tracking-tight">NER Tool</h3>
+              <p class="text-[10px] uppercase font-bold tracking-widest text-emerald-600">Named Entity Recognition</p>
+            </div>
+          </div>
+          <p class="text-xs text-[#5f5f5d] leading-relaxed">
+            Extract named entities from text using the GLiNER2 model. Configure custom labels like person, location, crop, disease, and more.
+          </p>
+          <div class="mt-4 flex items-center gap-1.5 text-xs font-medium text-emerald-600">
+            <span>Open tool</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+          </div>
+        </a>
+
+        <!-- YouTube Transcriber Card -->
+        <a href="/transcribe" class="app-card block bg-[#fcfbf9] border border-[#eceae4] rounded-2xl p-6 shadow-[0_4px_24px_rgba(28,28,28,0.03)] no-underline text-inherit cursor-pointer">
+          <div class="flex items-center gap-3 mb-4">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-sm">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                <path d="M19 10v1a7 7 0 0 1-14 0v-1"></path>
+                <line x1="12" y1="19" x2="12" y2="23"></line>
+                <line x1="8" y1="23" x2="16" y2="23"></line>
+              </svg>
+            </div>
+            <div>
+              <h3 class="text-base font-semibold tracking-tight">YouTube Transcriber</h3>
+              <p class="text-[10px] uppercase font-bold tracking-widest text-emerald-600">Whisper Caption Extraction</p>
+            </div>
+          </div>
+          <p class="text-xs text-[#5f5f5d] leading-relaxed">
+            Extract transcripts from YouTube videos using GPU-accelerated Whisper or Apple Silicon MLX models. Export to text files.
+          </p>
+          <div class="mt-4 flex items-center gap-1.5 text-xs font-medium text-emerald-600">
+            <span>Open tool</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+          </div>
+        </a>
+
+        <!-- URL Extractor Card -->
+        <a href="/extract" class="app-card block bg-[#fcfbf9] border border-[#eceae4] rounded-2xl p-6 shadow-[0_4px_24px_rgba(28,28,28,0.03)] no-underline text-inherit cursor-pointer">
+          <div class="flex items-center gap-3 mb-4">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-sm">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+              </svg>
+            </div>
+            <div>
+              <h3 class="text-base font-semibold tracking-tight">URL Extractor</h3>
+              <p class="text-[10px] uppercase font-bold tracking-widest text-emerald-600">Main Content Extraction</p>
+            </div>
+          </div>
+          <p class="text-xs text-[#5f5f5d] leading-relaxed">
+            Extract the main content, title, date, author, description, and preview images from any web URL using the Trafilatura engine.
+          </p>
+          <div class="mt-4 flex items-center gap-1.5 text-xs font-medium text-emerald-600">
+            <span>Open tool</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+          </div>
+        </a>
+
+        <!-- Translate Card -->
+        <a href="/translate" class="app-card block bg-[#fcfbf9] border border-[#eceae4] rounded-2xl p-6 shadow-[0_4px_24px_rgba(28,28,28,0.03)] no-underline text-inherit cursor-pointer">
+          <div class="flex items-center gap-3 mb-4">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-sm">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+              </svg>
+            </div>
+            <div>
+              <h3 class="text-base font-semibold tracking-tight">Translate</h3>
+              <p class="text-[10px] uppercase font-bold tracking-widest text-emerald-600">TranslateGemma Translation</p>
+            </div>
+          </div>
+          <p class="text-xs text-[#5f5f5d] leading-relaxed">
+            Translate documents and text across multiple language pairs using the optimized TranslateGemma model. Integrates directly with Entity Extractor.
+          </p>
+          <div class="mt-4 flex items-center gap-1.5 text-xs font-medium text-emerald-600">
+            <span>Open tool</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+          </div>
+        </a>
+
+        <!-- Spaces Card -->
+        <a href="/spaces" class="app-card block bg-[#fcfbf9] border border-[#eceae4] rounded-2xl p-6 shadow-[0_4px_24px_rgba(28,28,28,0.03)] no-underline text-inherit cursor-pointer">
+          <div class="flex items-center gap-3 mb-4">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-sm">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+              </svg>
+            </div>
+            <div>
+              <h3 class="text-base font-semibold tracking-tight">Spaces</h3>
+              <p class="text-[10px] uppercase font-bold tracking-widest text-emerald-600">Document Storage</p>
+            </div>
+          </div>
+          <p class="text-xs text-[#5f5f5d] leading-relaxed">
+            Store and retrieve annotated documents with their extracted named entities. Track authors and save times for easy reference.
+          </p>
+          <div class="mt-4 flex items-center gap-1.5 text-xs font-medium text-emerald-600">
+            <span>Open spaces</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+          </div>
+        </a>
+
+        <!-- AgriSignal: Innovation Signals -->
+        <a href="/signals" class="app-card block bg-[#fcfbf9] border border-[#eceae4] rounded-2xl p-6 shadow-[0_4px_24px_rgba(28,28,28,0.03)] no-underline text-inherit cursor-pointer">
+          <div class="flex items-center gap-3 mb-4">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 to-emerald-600 flex items-center justify-center shadow-sm">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+            </div>
+            <div>
+              <h3 class="text-base font-semibold tracking-tight">Innovation Signals</h3>
+              <p class="text-[10px] uppercase font-bold tracking-widest text-amber-600">AgriSignal · PRAI-A</p>
+            </div>
+          </div>
+          <p class="text-xs text-[#5f5f5d] leading-relaxed">
+            Verify whether a practice was actually adopted, piloted or only planned, grade its evidence, rank emerging practices across Spaces and measure precision/recall against Gold labels.
+          </p>
+          <div class="mt-4 flex items-center gap-1.5 text-xs font-medium text-amber-700">
+            <span>Open signals</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+          </div>
+        </a>
+
+        <!-- System capabilities -->
+        {% if capabilities %}
+        <div class="app-card block bg-[#fcfbf9]/70 border border-dashed border-[#eceae4] rounded-2xl p-6">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-[#1c1c1c] mb-1">Installed features</h3>
+          <p class="text-[10px] text-[#5f5f5d] mb-3">Mode: <strong>{{ capabilities.env }}</strong> · storage: <strong>{{ capabilities.storage }}</strong></p>
+          <ul class="space-y-1.5">
+            {% for key, f in capabilities.features.items() %}
+            <li class="flex items-start gap-2 text-[11px] leading-snug">
+              {% if f.ok %}
+              <span class="mt-0.5 w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+              <span class="text-[#1c1c1c]">{{ f.label }}</span>
+              {% else %}
+              <span class="mt-0.5 w-2 h-2 rounded-full bg-[#d6d3cb] shrink-0"></span>
+              <span class="text-[#5f5f5d]">{{ f.label }} <code class="text-[10px] text-amber-700">{{ f.hint }}</code></span>
+              {% endif %}
+            </li>
+            {% endfor %}
+          </ul>
+        </div>
+        {% endif %}
+
+      </div>
+    </div>
+    {% endif %}
+  </main>
+{% endblock %}
+
+{% block scripts %}
+  <script>
+    // Prevent double form submissions
+    const createForm = document.querySelector('form[action="/create-user"]');
+    if (createForm) {
+      createForm.addEventListener('submit', () => {
+        const btn = createForm.querySelector('button[type="submit"]');
+        if (btn) { btn.disabled = true; btn.innerText = 'Creating...'; }
+      });
+    }
+
+    // Safe delete user confirmation
+    document.querySelectorAll('.delete-user-form').forEach(form => {
+      form.addEventListener('submit', (e) => {
+        const username = form.getAttribute('data-username');
+        if (!confirm(`Are you sure you want to delete user "${username}"?`)) {
+          e.preventDefault();
+        } else {
+          const btn = form.querySelector('button[type="submit"]');
+          if (btn) { btn.disabled = true; btn.innerText = 'Deleting...'; }
+        }
+      });
+    });
+  </script>
+{% endblock %}

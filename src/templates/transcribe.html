@@ -1,0 +1,323 @@
+{% extends "base.html" %}
+{% set active_page = "transcribe" %}
+
+{% block title %}YouTube Transcriber | Starfarm{% endblock %}
+
+{% block content %}
+  <!-- Main Content -->
+  <main class="max-w-[1440px] mx-auto px-6 lg:px-12 w-full flex-grow flex flex-col pt-8 mb-16">
+
+    <!-- Feedback alerts -->
+    {% if success %}
+    <div id="success-alert" data-auto-dismiss="5000" class="animate-slide-down flex items-center justify-between gap-3 p-4 mb-6 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm" role="alert">
+      <div class="flex items-center gap-3">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+        <span>{{ success }}</span>
+      </div>
+      <button onclick="dismissAlert('success-alert')" class="text-emerald-500 hover:text-emerald-700 focus:outline-none cursor-pointer p-0.5 rounded-lg hover:bg-emerald-100/50 transition-colors duration-150" aria-label="Close alert">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </div>
+    {% endif %}
+
+    {% if error %}
+    <div id="error-alert" class="animate-slide-down flex items-center justify-between gap-3 p-4 mb-6 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm" role="alert">
+      <div class="flex items-center gap-3">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+        <span>{{ error }}</span>
+      </div>
+      <button onclick="dismissAlert('error-alert')" class="text-red-400 hover:text-red-600 focus:outline-none cursor-pointer p-0.5 rounded-lg hover:bg-red-100/50 transition-colors duration-150" aria-label="Close alert">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </div>
+    {% endif %}
+
+    <!-- Split Grid Layout -->
+    <div class="grid grid-cols-1 lg:grid-cols-[420px_1fr] gap-8 items-start">
+      
+      <!-- Input Panel Card -->
+      <div class="bg-[#fcfbf9] border border-[#eceae4] rounded-2xl p-6 lg:p-8 shadow-[0_4px_24px_rgba(28,28,28,0.03)]">
+        <h2 class="text-xl font-semibold tracking-tight mb-4">Transcription Settings</h2>
+        
+        <form action="/transcribe" method="POST" id="transcribeForm" class="space-y-5">
+          <!-- Youtube URL -->
+          <div class="flex flex-col gap-1.5">
+            <label for="ytUrl" class="text-xs font-semibold uppercase tracking-wider text-[#1c1c1c]/70">YouTube Video URL</label>
+            <input
+              type="url"
+              id="ytUrl"
+              name="url"
+              required
+              placeholder="https://www.youtube.com/watch?v=..."
+              value="{{ url or 'https://www.youtube.com/watch?v=OEEQDry5T40' }}"
+              class="w-full px-3.5 py-2.5 text-sm bg-white border border-[#eceae4] rounded-lg transition-all duration-200 placeholder:text-[#5f5f5d]/60 hover:border-[#1c1c1c]/30 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15"
+            >
+          </div>
+
+          <!-- Whisper Model size -->
+          <div class="flex flex-col gap-1.5">
+            <label for="modelSize" class="text-xs font-semibold uppercase tracking-wider text-[#1c1c1c]/70">Whisper Model size</label>
+            <select
+              id="modelSize"
+              name="model_size"
+              class="w-full px-3.5 py-2.5 text-sm bg-white border border-[#eceae4] rounded-lg cursor-pointer transition-all duration-200 hover:border-[#1c1c1c]/30 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15"
+            >
+              <option value="tiny" {% if model_size == 'tiny' %}selected{% endif %}>tiny (Fastest, low resource)</option>
+              <option value="base" {% if model_size == 'base' or not model_size %}selected{% endif %}>base (Balanced speed/accuracy - Recommended)</option>
+              <option value="small" {% if model_size == 'small' %}selected{% endif %}>small (Better multilingual accuracy)</option>
+              <option value="medium" {% if model_size == 'medium' %}selected{% endif %}>medium (High accuracy, slower)</option>
+              <option value="large-v3-turbo" {% if model_size == 'large-v3-turbo' %}selected{% endif %}>large-v3-turbo (State-of-the-art fast large model)</option>
+              <option value="large-v3" {% if model_size == 'large-v3' %}selected{% endif %}>large-v3 (Maximum accuracy, heaviest)</option>
+            </select>
+          </div>
+
+          <!-- Best device is automatically selected and hidden -->
+          <input type="hidden" id="deviceChoice" name="device" value="{{ device or devices[0] }}">
+
+          <!-- Submit Button -->
+          <button type="submit" id="submitBtn" class="btn-inset w-full py-2.5 bg-[#1c1c1c] text-white font-medium rounded-lg text-sm cursor-pointer transition-all duration-200 hover:bg-[#2e2e2e] active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-emerald-500/30">
+            Extract Caption
+          </button>
+        </form>
+      </div>
+
+      <!-- Results Card -->
+      <div class="bg-[#fcfbf9] border border-[#eceae4] rounded-2xl p-6 lg:p-8 shadow-[0_4px_24px_rgba(28,28,28,0.03)] min-h-[300px] flex flex-col">
+        <div class="flex justify-between items-center mb-4">
+          <h2 class="text-xl font-semibold tracking-tight">Transcript Output</h2>
+          {% if transcript_text %}
+          <div class="flex items-center gap-4">
+            <button type="button" id="sendToNerBtn" class="text-xs font-semibold text-indigo-600 hover:text-indigo-700 transition-colors flex items-center gap-1 cursor-pointer">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0"><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+              Analyze with NER
+            </button>
+            <button type="button" id="copyBtn" class="text-xs font-semibold text-emerald-600 hover:text-emerald-700 transition-colors flex items-center gap-1 cursor-pointer">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+              Copy Text
+            </button>
+            <button type="button" id="downloadBtn" class="text-xs font-semibold text-emerald-600 hover:text-emerald-700 transition-colors flex items-center gap-1 cursor-pointer">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+              Download .txt
+            </button>
+          </div>
+          {% endif %}
+        </div>
+
+        <div id="resultsContainer" class="flex-grow flex flex-col">
+          {% if transcript_text %}
+            <!-- Video Title Info -->
+            <div class="mb-5 p-4.5 bg-[#fdfdfc] border border-[#eceae4] rounded-xl shadow-[0_2px_8px_rgba(28,28,28,0.01)]">
+              <div class="grid grid-cols-1 md:grid-cols-[1fr_auto] gap-4 items-center">
+                <div class="space-y-1.5">
+                  <div class="text-[10px] font-semibold uppercase tracking-wider text-[#5f5f5d]/85">Source Video</div>
+                  <h3 class="text-sm font-semibold text-[#1c1c1c] leading-snug">{{ video_title }}</h3>
+                </div>
+                
+                <div class="flex flex-wrap gap-2 items-center md:border-l md:border-[#eceae4] md:pl-5">
+                  <!-- Model tag -->
+                  <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-50 border border-emerald-100 text-emerald-800 text-[11px] font-medium leading-none">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
+                    <span class="font-semibold uppercase tracking-wide">{{ model_size }}</span>
+                  </div>
+
+                  <!-- Device tag -->
+                  {% if device %}
+                  <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-indigo-50 border border-indigo-100 text-indigo-800 text-[11px] font-medium leading-none">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"></rect><rect x="2" y="14" width="20" height="8" rx="2" ry="2"></rect><line x1="6" y1="6" x2="6.01" y2="6"></line><line x1="6" y1="18" x2="6.01" y2="18"></line></svg>
+                    <span class="font-semibold uppercase tracking-wide">{{ device }}</span>
+                  </div>
+                  {% endif %}
+
+                  <!-- Duration tag -->
+                  {% if extract_duration %}
+                  <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-50 border border-amber-100 text-amber-800 text-[11px] font-medium leading-none">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                    <span class="font-semibold uppercase tracking-wide">{{ extract_duration }}s</span>
+                  </div>
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+
+            <!-- Scrollable Output Text Box -->
+            <div id="transcriptBox" class="p-5 flex-grow bg-white border border-[#eceae4] rounded-xl text-sm leading-7 mb-2 whitespace-pre-wrap break-words max-h-[500px] overflow-y-auto selection:bg-emerald-500/20">
+              {{ transcript_text }}
+            </div>
+          {% else %}
+            <!-- No results placeholder -->
+            <div class="flex-grow flex flex-col items-center justify-center py-20 text-center">
+              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="text-[#eceae4] mb-4">
+                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                <path d="M19 10v1a7 7 0 0 1-14 0v-1"></path>
+                <line x1="12" y1="19" x2="12" y2="23"></line>
+                <line x1="8" y1="23" x2="16" y2="23"></line>
+              </svg>
+              <p class="text-sm text-[#5f5f5d]">No transcriptions yet. Paste a YouTube link and click <strong>Extract Caption</strong>.</p>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+    </div>
+  </main>
+{% endblock %}
+
+{% block scripts %}
+  <script>
+    const transcribeForm = document.getElementById('transcribeForm');
+    const submitBtn = document.getElementById('submitBtn');
+    const resultsContainer = document.getElementById('resultsContainer');
+    const ytUrlInput = document.getElementById('ytUrl');
+
+    transcribeForm.addEventListener('submit', (e) => {
+      const urlValue = ytUrlInput.value.trim();
+      if (!urlValue) {
+        e.preventDefault();
+        alert('Please enter a YouTube video URL.');
+        return;
+      }
+
+      // Update button to loading state
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = `
+        <span class="flex items-center justify-center gap-2">
+          <svg class="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+          </svg>
+          Transcribing...
+        </span>
+      `;
+
+      // Update Results container to loading state
+      if (resultsContainer) {
+        resultsContainer.innerHTML = `
+          <div class="flex-grow flex flex-col items-center justify-center py-24 text-center animate-fade-in">
+            <svg class="animate-spin h-10 w-10 text-emerald-600 mb-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            <p class="text-sm font-semibold text-[#1c1c1c]/80">Extracting YouTube captions...</p>
+            <p class="text-xs text-[#5f5f5d] mt-1.5 max-w-[320px] leading-relaxed">
+              Downloading audio and transcribing using Whisper. This may take 1-2 minutes depending on the video length.
+            </p>
+          </div>
+        `;
+      }
+    });
+
+    // Copy to Clipboard Action
+    const copyBtn = document.getElementById('copyBtn');
+    if (copyBtn) {
+      copyBtn.addEventListener('click', () => {
+        const transcriptBox = document.getElementById('transcriptBox');
+        if (transcriptBox) {
+          navigator.clipboard.writeText(transcriptBox.innerText)
+            .then(() => {
+              const originalHTML = copyBtn.innerHTML;
+              copyBtn.innerHTML = `
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                Copied!
+              `;
+              setTimeout(() => {
+                copyBtn.innerHTML = originalHTML;
+              }, 2000);
+            })
+            .catch(err => {
+              console.error('Could not copy transcript: ', err);
+            });
+        }
+      });
+    }
+
+    // Export/Download Report Action
+    const downloadBtn = document.getElementById('downloadBtn');
+    if (downloadBtn) {
+      downloadBtn.addEventListener('click', () => {
+        const transcriptBox = document.getElementById('transcriptBox');
+        if (transcriptBox) {
+          const textContent = transcriptBox.innerText;
+          const blob = new Blob([textContent], { type: 'text/plain;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          
+          // Clean filename
+          const sourceTitle = String({{ (video_title or "") | tojson }}).replace(/[^a-z0-9]/gi, '_').toLowerCase().substring(0, 50);
+          a.href = url;
+          a.download = `starfarm_transcript_${sourceTitle || 'youtube'}.txt`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+        }
+      });
+    }
+
+    // Send to NER Action
+    const sendToNerBtn = document.getElementById('sendToNerBtn');
+    if (sendToNerBtn) {
+      sendToNerBtn.addEventListener('click', () => {
+        const transcriptBox = document.getElementById('transcriptBox');
+        if (transcriptBox) {
+          const textContent = transcriptBox.innerText;
+          sessionStorage.setItem('ner_carry_text', textContent);
+          window.location.href = '/ner';
+        }
+      });
+    }
+
+    // ---- Dynamic Model size selection based on device ----
+    const deviceChoice = document.getElementById('deviceChoice');
+    const modelSize = document.getElementById('modelSize');
+    const initialModelSize = "{{ model_size or 'base' }}";
+
+    const mpsModels = [
+      { value: 'tiny', label: 'mlx-community/whisper-tiny (Fastest, ~75MB)' },
+      { value: 'base', label: 'mlx-community/whisper-base (Balanced, ~140MB - Recommended)' },
+      { value: 'small', label: 'mlx-community/whisper-small (Good accuracy, ~460MB)' },
+      { value: 'medium', label: 'mlx-community/whisper-medium (High accuracy, ~1.5GB)' },
+      { value: 'large-v3-turbo', label: 'mlx-community/whisper-large-v3-turbo (Fast large, ~1.6GB)' },
+      { value: 'large-v3', label: 'mlx-community/whisper-large-v3 (Max accuracy, ~3.0GB)' }
+    ];
+
+    const standardModels = [
+      { value: 'tiny', label: 'tiny (Fastest, ~75MB)' },
+      { value: 'base', label: 'base (Balanced, ~140MB - Recommended)' },
+      { value: 'small', label: 'small (Good accuracy, ~460MB)' },
+      { value: 'medium', label: 'medium (High accuracy, ~1.5GB)' },
+      { value: 'large-v3-turbo', label: 'large-v3-turbo (Fast large, ~1.6GB)' },
+      { value: 'large-v3', label: 'large-v3 (Max accuracy, ~3.0GB)' }
+    ];
+
+    let hasInitialized = false;
+
+    function updateModelOptions() {
+      if (!deviceChoice || !modelSize) return;
+      const selectedDevice = deviceChoice.value;
+      let currentSelectedValue = modelSize.value;
+
+      if (!hasInitialized) {
+        currentSelectedValue = initialModelSize;
+        hasInitialized = true;
+      }
+
+      modelSize.innerHTML = '';
+      const models = (selectedDevice === 'mps') ? mpsModels : standardModels;
+
+      models.forEach(model => {
+        const option = document.createElement('option');
+        option.value = model.value;
+        option.textContent = model.label;
+        if (model.value === currentSelectedValue) {
+          option.selected = true;
+        }
+        modelSize.appendChild(option);
+      });
+    }
+
+    if (deviceChoice) {
+      deviceChoice.addEventListener('change', updateModelOptions);
+      updateModelOptions();
+    }
+  </script>
+{% endblock %}

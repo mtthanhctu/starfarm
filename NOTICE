@@ -1,0 +1,22 @@
+Starfarm
+Copyright 2026 Thanh Ma (College of ICT, Can Tho University) and the STAR-FRAM authors.
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Starfarm combines two code bases:
+  - the STAR-FRAM web platform (originally itsquockhang/STAR-FRAM, Quoc-Khang Tran);
+  - the AgriSignal 3.5 adoption-signal engine (agrisignal/).
+
+Third-party components keep their own licenses:
+  - GLiNER2 (fastino-ai/GLiNER2) .............. Apache-2.0
+  - BGE-small embeddings (BAAI) ............... MIT
+  - Trafilatura ............................... Apache-2.0
+  - vis-network 9.1.9 ......................... Apache-2.0 / MIT  (src/static/vendor/LICENSE.vis-network-9.1.9.txt)
+  - DOMPurify 3.2.6 ........................... Apache-2.0 / MPL-2.0 (src/static/vendor/LICENSE.dompurify-3.2.6.txt)
+  - marked 15.0.12 ............................ MIT  (src/static/vendor/LICENSE.marked-15.0.12.txt)
+  - mammoth 1.8.0 ............................. BSD-2-Clause (src/static/vendor/LICENSE.mammoth-1.8.0.txt)
+  - Tailwind CSS browser build 4.1.13 ......... MIT  (src/static/vendor/LICENSE.tailwindcss-browser-4.1.13.txt)
+  - Be Vietnam Pro font ....................... SIL OFL 1.1 (src/static/vendor/fonts/LICENSE.be-vietnam-pro.txt)
+
+The research datasets under research/data/ are released for research use only; see the
+"Data" section of README.md. They are not covered by the Apache License.

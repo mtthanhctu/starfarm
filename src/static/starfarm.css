@@ -1,0 +1,145 @@
+/* ==========================================================================
+   Starfarm design layer (v1.7)
+   Loaded after Tailwind in base.html, so it lifts every page at once:
+   - Be Vietnam Pro (excellent Vietnamese diacritics), larger base size
+   - minimum readable text sizes (the templates use many 10-12 px classes)
+   - one calm palette: deep green ink, teal brand, harvest-gold accent
+   ========================================================================== */
+:root {
+  --sf-ink: #13231d;
+  --sf-ink-2: #2b3b34;
+  --sf-muted: #5a6862;
+  --sf-faint: #8a958f;
+  --sf-line: #e1e6e2;
+  --sf-line-2: #eef1ee;
+  --sf-bg: #f4f6f3;
+  --sf-card: #ffffff;
+  --sf-brand: #0f766e;
+  --sf-brand-strong: #0b5e57;
+  --sf-brand-soft: #e7f4f1;
+  --sf-accent: #b7791f;
+  --sf-accent-soft: #fbf3e4;
+  --sf-radius: 16px;
+  --sf-shadow: 0 1px 2px rgba(19, 35, 29, .04), 0 8px 24px rgba(19, 35, 29, .05);
+}
+
+html { font-size: 18px; }
+body {
+  font-family: 'Be Vietnam Pro', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif !important;
+  color: var(--sf-ink) !important;
+  background: var(--sf-bg) !important;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+.ambient-glow::before, .ambient-glow::after { display: none; }
+
+/* ---- readable minimum sizes ------------------------------------------- */
+.text-\[9px\]  { font-size: .72rem !important; }
+.text-\[10px\] { font-size: .74rem !important; line-height: 1.45 !important; }
+.text-\[11px\] { font-size: .78rem !important; line-height: 1.5 !important; }
+.text-\[12px\] { font-size: .8rem !important; }
+.text-xs       { font-size: .82rem !important; line-height: 1.55 !important; }
+.text-sm       { font-size: .9rem !important; line-height: 1.6 !important; }
+.text-base     { font-size: 1rem !important; }
+.text-lg       { font-size: 1.15rem !important; }
+.text-xl       { font-size: 1.32rem !important; }
+.text-2xl      { font-size: 1.75rem !important; letter-spacing: -.02em; }
+/* small all-caps labels: calmer tracking, never tiny */
+.uppercase.tracking-wider, .uppercase.tracking-widest { letter-spacing: .05em !important; }
+
+/* ---- palette remap of the original cream/charcoal utility classes -------- */
+.text-\[\#1c1c1c\] { color: var(--sf-ink) !important; }
+.text-\[\#5f5f5d\] { color: var(--sf-muted) !important; }
+.border-\[\#eceae4\] { border-color: var(--sf-line) !important; }
+.bg-\[\#fcfbf9\] { background-color: var(--sf-card) !important; }
+.bg-\[\#fbfaf7\] { background-color: #fafbf9 !important; }
+.bg-\[\#1c1c1c\] { background-color: var(--sf-ink) !important; }
+.hover\:bg-\[\#1c1c1c\]:hover { background-color: var(--sf-ink) !important; }
+.rounded-2xl { border-radius: var(--sf-radius) !important; }
+.shadow-\[0_4px_24px_rgba\(28\,28\,28\,0\.03\)\] { box-shadow: var(--sf-shadow) !important; }
+.text-emerald-600 { color: var(--sf-brand) !important; }
+.border-emerald-500 { border-color: var(--sf-brand) !important; }
+
+/* primary buttons */
+.btn-inset {
+  background: var(--sf-ink) !important;
+  box-shadow: 0 1px 0 rgba(255,255,255,.08) inset, 0 6px 16px rgba(19,35,29,.18) !important;
+  border-radius: 12px !important;
+  letter-spacing: .01em;
+}
+.btn-inset:hover { background: var(--sf-ink-2) !important; }
+
+/* form controls */
+input:not([type=checkbox]):not([type=radio]):not([type=file]), select, textarea {
+  font-size: .9rem !important;
+  border-radius: 12px !important;
+  border-color: var(--sf-line) !important;
+  transition: border-color .15s, box-shadow .15s;
+}
+input:focus, select:focus, textarea:focus {
+  outline: none !important;
+  border-color: var(--sf-brand) !important;
+  box-shadow: 0 0 0 4px rgba(15,118,110,.12) !important;
+}
+input[type=checkbox] { width: 1.05rem; height: 1.05rem; accent-color: var(--sf-brand); }
+::selection { background: #cdeee8; }
+
+/* header */
+header.sticky { background: rgba(255,255,255,.92) !important; box-shadow: 0 1px 0 var(--sf-line); }
+.sf-nav a { font-size: .86rem !important; text-transform: none !important; letter-spacing: 0 !important;
+            font-weight: 500 !important; padding: .45rem .8rem; border-radius: 10px; border: 0 !important; }
+.sf-nav a:hover { background: var(--sf-line-2); }
+.sf-nav a.sf-active { background: var(--sf-brand-soft); color: var(--sf-brand-strong) !important; font-weight: 600 !important; }
+.sf-nav #appsDropdownBtn { font-size: .86rem !important; text-transform: none !important; letter-spacing: 0 !important;
+            font-weight: 500 !important; padding: .45rem .8rem; border-radius: 10px; }
+
+/* ---- shared components (used by Pipeline / Signals) --------------------- */
+.sf-card { background: var(--sf-card); border: 1px solid var(--sf-line); border-radius: var(--sf-radius); box-shadow: var(--sf-shadow); }
+.sf-eyebrow { font-size: .74rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--sf-brand); }
+.sf-h1 { font-size: 2.1rem; line-height: 1.15; font-weight: 700; letter-spacing: -.025em; color: var(--sf-ink); }
+.sf-h2 { font-size: 1.25rem; font-weight: 650; letter-spacing: -.01em; color: var(--sf-ink); }
+.sf-lead { font-size: 1.02rem; color: var(--sf-muted); line-height: 1.65; }
+.sf-label { font-size: .8rem; font-weight: 600; color: var(--sf-ink-2); }
+.sf-help { font-size: .78rem; color: var(--sf-muted); line-height: 1.5; }
+.sf-chip { display: inline-flex; align-items: center; gap: .35rem; font-size: .74rem; font-weight: 600;
+           padding: .2rem .6rem; border-radius: 999px; border: 1px solid; white-space: nowrap; }
+.sf-btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; font-weight: 600;
+          font-size: .9rem; padding: .7rem 1.1rem; border-radius: 12px; border: 1px solid var(--sf-line);
+          background: #fff; color: var(--sf-ink); cursor: pointer; transition: all .15s; text-decoration: none; }
+.sf-btn:hover { border-color: var(--sf-ink-2); }
+.sf-btn-primary { background: var(--sf-brand); border-color: var(--sf-brand); color: #fff; box-shadow: 0 6px 18px rgba(15,118,110,.25); }
+.sf-btn-primary:hover { background: var(--sf-brand-strong); border-color: var(--sf-brand-strong); }
+.sf-btn:disabled { opacity: .55; cursor: not-allowed; }
+.sf-seg { display: inline-flex; padding: 4px; background: var(--sf-line-2); border-radius: 12px; gap: 2px; }
+.sf-seg button { font-size: .84rem; font-weight: 600; color: var(--sf-muted); padding: .45rem .9rem; border-radius: 9px; cursor: pointer; }
+.sf-seg button.on { background: #fff; color: var(--sf-ink); box-shadow: 0 1px 3px rgba(19,35,29,.12); }
+.sf-table { width: 100%; border-collapse: separate; border-spacing: 0; }
+.sf-table th { font-size: .74rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--sf-muted);
+               text-align: left; padding: .75rem .9rem; background: #fafbf9; border-bottom: 1px solid var(--sf-line); position: sticky; top: 0; z-index: 1; }
+.sf-table td { font-size: .86rem; padding: .85rem .9rem; border-bottom: 1px solid var(--sf-line-2); vertical-align: top; line-height: 1.6; }
+.sf-table tr:hover td { background: #fbfcfb; }
+.sf-kpi { padding: 1rem 1.2rem; }
+.sf-kpi .v { font-size: 1.9rem; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; }
+.sf-kpi .l { font-size: .78rem; color: var(--sf-muted); font-weight: 600; }
+
+/* stage chips (adoption ladder) */
+.st-red     { background:#fef2f2; color:#b42318; border-color:#fecdca; }
+.st-rose    { background:#fff1f3; color:#c01048; border-color:#fecdd6; }
+.st-slate   { background:#f5f7f6; color:#475467; border-color:#e1e6e2; }
+.st-amber   { background:#fffaeb; color:#b54708; border-color:#fedf89; }
+.st-sky     { background:#eff8ff; color:#175cd3; border-color:#b2ddff; }
+.st-emerald { background:#ecfdf3; color:#067647; border-color:#abefc6; }
+.st-teal    { background:#f0fdf9; color:#107569; border-color:#99f6e0; }
+mark.sig-mark, .sig-mark { background: #fdecc8 !important; color: var(--sf-ink) !important; padding: 0 .2rem; border-radius: 4px; font-weight: 600; }
+
+footer { font-size: .8rem; }
+
+/* ---- page-level refinements --------------------------------------------- */
+/* tab strips (Signals, Space detail, Settings): sentence case, one line */
+button.border-b-2 { white-space: nowrap; text-transform: none !important; letter-spacing: 0 !important;
+                    font-size: .9rem !important; font-weight: 600 !important; padding: .6rem 1rem !important; }
+.badge, .sbadge { font-size: .72rem !important; padding: .18rem .6rem !important; letter-spacing: .03em !important; }
+.sig-table th { font-size: .72rem !important; padding: .7rem .8rem !important; }
+.sig-table td { font-size: .86rem !important; padding: .8rem .8rem !important; line-height: 1.6; }
+.ner-entity { border-radius: 6px; }

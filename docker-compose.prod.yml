@@ -1,0 +1,30 @@
+# Production front: Caddy terminates HTTPS and proxies to the app.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+#   (deploy/setup-vps.sh does this for you and also renders deploy/Caddyfile)
+#
+# This file deliberately does not change the app's ports. Instead deploy/setup-vps.sh
+# writes STARFARM_BIND=127.0.0.1 into .env, so the app is published on loopback only and
+# Caddy is the only way in. No merge tag (`!override`, `!reset`) is used anywhere, so this
+# works on any Docker Compose v2 release.
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    ports:
+      - "80:80"        # ACME HTTP-01 challenge, and the redirect to HTTPS
+      - "443:443"
+      - "443:443/udp"  # HTTP/3 / QUIC
+    volumes:
+      # Rendered from deploy/Caddyfile by deploy/setup-vps.sh.
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # Certificates live here, so they survive `docker compose down` (not `down -v`).
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:

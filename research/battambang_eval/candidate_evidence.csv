@@ -1,0 +1,38 @@
+﻿doc,sentence_id,practice,practice_src,adoption,cue,modality,engine_sentence,pred_verify
+154,BB01-P0069-S01,drone,lex,0,,-,"-        Rental drone to spray pesticide: 40,000 riels per time",0
+430,BB03-P0077-S01,drone,lex,0,,-,"Rental drone for spraying pesticide: 35,000 riels * 3= 105,000 riels",0
+490,BB04-P0034-S06,drip irrigation,lex,0,,-,He used  drip irrigation for growing corn.,0
+519,BB04-P0051-S05,drip irrigation,lex,0,,-,"One week, he pumped water from the pond one time with connection to drip irrigation.",0
+541,BB05-P0012-S03,drone,lex,0,,-,"During the interview, he charged his drone battery.",0
+542,BB05-P0012-S04,drone,lex,0,,-,"After the end of the interview, he prepared a drone to provide service for villagers.",0
+555,BB05-P0020-S01,drone,lex,0,,-,"He wanted to invest in his business (supply drone service) but he did not want to sell his property/asset, so he borrowed money from microfinance to buy a drone, it cost USD 9,500 in one set (with battery).",0
+571,BB05-P0026-S03,drone,lex,0,,-,"For him, he has a drone and sprayed pesticide by himself, and he saved money from rental service.",0
+1069,BB09-P0018-S03,drone,lex,0,,-,"In addition, she worries about a loan borrowing from the bank of 10,000 USD to buy a drone for her son because she wants her son to live at home together.",0
+1071,BB09-P0018-S05,drone,lex,0,,-,"This drone, she bought in May this year and for rent spray pesticide for 1 ha pay 30,000 riels.",0
+1321,BB11-P0034-S03,drone,lex,0,,-,He said he used to kill weeds by renting a drone to spray but the weeds didn't die and he tried to extract/remove it by hand.,0
+1752,BB15-P0024-S02,drone,lex,0,,-,He just came back from the rice plot because he rented a drone to spray herbicide for the first time as he just changed a rice variety.,0
+1753,BB15-P0026-S01,drone,lex,0,,-,"Picture 1: The first time, he rents a drone to spray herbicide.",0
+1754,BB15-P0027-S01,drone,lex,0,,-,He took this photo when he just rented a drone to spray herbicide in his rice plot in 2024 and to show his children living far away to see it and kept it as a memory.,0
+1759,BB15-P0029-S01,drone,lex,0,,-,"For spraying pesticides, the owner of the rice plot had pesticides, the drone owner diluted pesticide with water and sprayed it on the rice plot.",0
+1760,BB15-P0029-S02,drone,lex,0,,-,The owner of drone is living in this Ou Sralau village.,0
+1763,BB15-P0031-S03,drone,lex,0,,-,"When the length and height of paddy rice was bigger and longer, he needed to rent a drone for spraying because it would not damage rice by walking.",0
+1765,BB15-P0033-S01,drone,lex,0,,-,He mentioned that drones are an actor for human activities.,0
+1776,BB15-P0043-S01,drone,lex,0,,-,"Picture 1: The first time, he rents a drone to spray herbicide.",0
+2860,BB25-P0016-S02,drone,lex,0,,-,And his son just bought a drone as a business.,0
+3204,BB28-P0021-S02,drone,lex,0,,-,"He usually spray pesticides 3-times by hiring a drone (the cost is 30-35,000 riels per ha) including herbicide (1-time) and insecticides (2-time).",0
+3215,BB28-P0029-S04,drone,lex,0,,-,"He spends around 100,000 riels per time buying pesticides and renting a drone.",0
+3220,BB28-P0032-S02,drip irrigation,lex,0,,-,He supplies water from a pond using  drip irrigation.,0
+3673,BB32-P0057-S07,drone,lex,0,,-,[Her son-in-law always helps her in pumping water].​​​ She hired villagers to broadcast rice seed and spray fertilizers and a drone to spray pesticides.,0
+4228,BB37-P0027-S01,drip irrigation,lex,0,,-,Photo 2: A small size of diverse crops with the drip irrigation (in plot 2-see Figure 1),0
+4231,BB37-P0028-S03,drip irrigation,lex,0,,-,She used drip irrigation systems to irrigate those crops.,0
+4234,BB37-P0034-S01,drip irrigation,lex,0,,-,Photo 2: A small size of diverse crops with the drip irrigation (in plot 2-see Figure 1),0
+4350,BB39-P0016-S01,drip irrigation,lex,0,,-,She felt happy in her living environment because she is growing safe vegetables in the 6 net houses using drip irrigation systems (close to her house) and paddy rice.,0
+4365,BB39-P0019-S01,drip irrigation,lex,0,,-,She contributes to the water saving through growing vegetables in the net house using drip irrigation systems which is also saving electricity.,0
+4460,BB40-P0022-S01,drone,lex,0,,-,She hired a drone to spray pesticide 4-times to prevent diseases and insects.,0
+4779,BB42-P0070-S08,drone,lex,0,,-,"He rented machinery services such as soil-tillage, a drone to spray pesticide.",0
+4839,BB43-P0032-S04,drone,lex,0,,-,He sprayed insecticide by renting a drone.,0
+4840,BB43-P0032-S05,drone,lex,0,,-,"Due to the drone not completely spraying enough in every part of paddy rice, he did hand-spraying by himself to make sure that insects died.",0
+5614,BB49-P0040-S02,drone,lex,0,,-,"She rented the service machinery and inputs such as soil-tillage (tractor), fertilizer, pesticide, drone, and gasoline.",0
+6365,BB55-P0049-S08,drip irrigation,lex,-1,use,phủ định,"She used a pipe to spray water to corn (see Photo 1), did not use the drip irrigation system due to she had less land size.",0
+6783,BB59-P0032-S02,drone,lex,0,,-,"There are many drones in the village but it is not supplied on time, or maybe she hired a drone late to kill insects or diseases or spray at the wrong time.",0
+6942,BB60-P0014-S02,drone,lex,0,,-,"He spent around 250,000 riels per time purchasing pesticide and hiring a drone to spray.",0

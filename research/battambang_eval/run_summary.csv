@@ -1,0 +1,2 @@
+﻿sentences,interviews,candidates,predicted_positive,interview_candidates,interviews_predicted_positive,silver_labeled,gold_labeled,minimum_adoption,evaluation_status
+7433,62,37,0,20,0,617,0,2,No full-corpus F1: gold_label is incomplete.

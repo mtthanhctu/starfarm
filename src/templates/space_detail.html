@@ -1,0 +1,1862 @@
+{% extends "base.html" %}
+{% set active_page = "spaces" %}
+
+{% block title %}{{ doc.title }} | Document Detail{% endblock %}
+
+{% block extra_styles %}
+  .sig-mark { background: #fde68a; color: #1c1c1c; padding: 0 2px; border-radius: 3px; font-weight: 600; }
+  .sbadge { display:inline-flex; font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; padding:2px 8px; border-radius:9999px; border:1px solid; white-space:nowrap; }
+  .sb-red{background:#fef2f2;color:#b91c1c;border-color:#fecaca}.sb-rose{background:#fff1f2;color:#be123c;border-color:#fecdd3}.sb-slate{background:#f8fafc;color:#475569;border-color:#e2e8f0}.sb-amber{background:#fffbeb;color:#b45309;border-color:#fde68a}.sb-sky{background:#f0f9ff;color:#0369a1;border-color:#bae6fd}.sb-emerald{background:#ecfdf5;color:#047857;border-color:#a7f3d0}.sb-teal{background:#f0fdfa;color:#0f766e;border-color:#99f6e4}
+/* Entity highlight colors — 8 distinct hues */
+.ner-tag-0 { background: rgba(16,185,129,0.15); color: #065f46; border-bottom: 2px solid #10b981; }
+.ner-tag-1 { background: rgba(59,130,246,0.15); color: #1e3a5f; border-bottom: 2px solid #3b82f6; }
+.ner-tag-2 { background: rgba(234,179,8,0.15); color: #713f12; border-bottom: 2px solid #eab308; }
+.ner-tag-3 { background: rgba(239,68,68,0.15); color: #7f1d1d; border-bottom: 2px solid #ef4444; }
+.ner-tag-4 { background: rgba(168,85,247,0.15); color: #4c1d95; border-bottom: 2px solid #a855f7; }
+.ner-tag-5 { background: rgba(236,72,153,0.15); color: #831843; border-bottom: 2px solid #ec4899; }
+.ner-tag-6 { background: rgba(20,184,166,0.15); color: #134e4a; border-bottom: 2px solid #14b8a6; }
+.ner-tag-7 { background: rgba(249,115,22,0.15); color: #7c2d12; border-bottom: 2px solid #f97316; }
+
+.ner-chip-0 { background: #10b981; } .ner-chip-1 { background: #3b82f6; }
+.ner-chip-2 { background: #eab308; } .ner-chip-3 { background: #ef4444; }
+.ner-chip-4 { background: #a855f7; } .ner-chip-5 { background: #ec4899; }
+.ner-chip-6 { background: #14b8a6; } .ner-chip-7 { background: #f97316; }
+
+.ner-entity {
+padding: 1px 4px;
+border-radius: 4px;
+font-weight: 500;
+position: relative;
+cursor: default;
+transition: filter 0.15s;
+}
+.ner-entity:hover { filter: brightness(0.92); }
+.ner-entity .ner-label {
+font-size: 9px;
+font-weight: 700;
+text-transform: uppercase;
+letter-spacing: 0.05em;
+opacity: 0.7;
+margin-left: 3px;
+vertical-align: super;
+}
+{% endblock %}
+
+{% block content %}
+<!-- Main Content -->
+<main class="max-w-[1440px] mx-auto px-6 lg:px-12 w-full flex-grow flex flex-col pt-8 mb-16">
+
+  <!-- Header Actions -->
+  <div class="animate-fade-in flex items-center gap-3 mb-6">
+    <a href="/spaces"
+      class="text-xs font-semibold text-emerald-600 hover:text-emerald-700 transition-colors duration-150 flex items-center gap-1">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+        stroke-linecap="round" stroke-linejoin="round" class="rotate-180">
+        <polyline points="9 18 15 12 9 6"></polyline>
+      </svg>
+      Back to Spaces
+    </a>
+  </div>
+
+  <!-- Main Detail Layout -->
+  <div class="animate-fade-in grid grid-cols-1 lg:grid-cols-[1fr_420px] gap-8 items-start">
+
+    <!-- Left Column: Tabs & Main Content -->
+    <div class="space-y-6 min-w-0">
+      <!-- Tabs Header -->
+      <div class="flex items-center gap-0.5 border-b border-[#eceae4] pb-px overflow-x-auto [&>button]:whitespace-nowrap [&>button]:shrink-0 [&>button]:!px-3">
+        <button onclick="switchTab('annotated-tab')" id="btn-annotated-tab"
+          class="px-4 py-2 text-xs font-bold uppercase tracking-wider border-b-2 border-emerald-500 text-emerald-600 transition-all cursor-pointer outline-none">
+          Annotated Document
+        </button>
+        <button onclick="switchTab('kg-builder-tab')" id="btn-kg-builder-tab"
+          class="px-4 py-2 text-xs font-bold uppercase tracking-wider border-b-2 border-transparent text-[#5f5f5d] hover:text-[#1c1c1c] transition-all cursor-pointer outline-none">
+          KG Builder
+        </button>
+        <button onclick="switchTab('graph-tab')" id="btn-graph-tab"
+          class="px-4 py-2 text-xs font-bold uppercase tracking-wider border-b-2 border-transparent text-[#5f5f5d] hover:text-[#1c1c1c] transition-all cursor-pointer outline-none">
+          Visual Graph
+        </button>
+        <button onclick="switchTab('prai-tab')" id="btn-prai-tab"
+          class="px-4 py-2 text-xs font-bold uppercase tracking-wider border-b-2 border-transparent text-[#5f5f5d] hover:text-[#1c1c1c] transition-all cursor-pointer outline-none">
+          PRAI Framework
+        </button>
+        <button onclick="switchTab('signals-tab')" id="btn-signals-tab"
+          class="px-4 py-2 text-xs font-bold uppercase tracking-wider border-b-2 border-transparent text-[#5f5f5d] hover:text-[#1c1c1c] transition-all cursor-pointer outline-none">
+          Adoption &amp; Evidence
+        </button>
+      </div>
+
+      <!-- Tab 1: Annotated Document -->
+      <div id="panel-annotated-tab"
+        class="tab-panel bg-[#fcfbf9] border border-[#eceae4] rounded-2xl p-6 lg:p-8 shadow-[0_4px_24px_rgba(28,28,28,0.03)]">
+        <div
+          class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#eceae4]/60 pb-5 mb-6">
+          <div>
+            <h2 class="text-xl font-semibold tracking-tight text-[#1c1c1c] mb-1">
+              {{ doc.title }}
+            </h2>
+            <!-- Metadata -->
+            <p class="text-xs text-[#5f5f5d]">
+              Saved by <strong class="text-[#1c1c1c]">{{ doc.author }}</strong> on {{ doc.created_at.strftime('%d/%m/%Y
+              %H:%M') if doc.created_at else 'N/A' }}
+            </p>
+            <!-- 1.9.1: publication metadata drives the emergence ranking, so show it (or its absence) -->
+            <p class="text-xs text-[#5f5f5d] mt-0.5">
+              Source: {% if doc.source %}<strong class="text-[#1c1c1c]">{{ doc.source }}</strong>{% else %}<span class="text-amber-700">unknown</span>{% endif %}
+              · Published: {% if doc.published_at %}<strong class="text-[#1c1c1c]">{{ doc.published_at.strftime('%d/%m/%Y') }}</strong>{% else %}<span class="text-amber-700">unknown</span>{% endif %}
+              {% if doc.source_url and doc.source_url.startswith('http') %}· <a href="{{ doc.source_url }}" target="_blank" rel="noopener noreferrer" class="underline">original</a>{% endif %}
+              {% if doc.translated_from %}· translated from <strong>{{ doc.translated_from }}</strong>{% endif %}
+            </p>
+          </div>
+          <div class="shrink-0 flex items-center gap-3">
+            <span
+              class="inline-block px-2.5 py-1 text-xs font-bold uppercase tracking-widest bg-emerald-50 text-emerald-700 border border-emerald-100 rounded">
+              Model: {{ doc.model }}
+            </span>
+          </div>
+        </div>
+
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-[#1c1c1c]/70 mb-3">Annotated Document Text</h3>
+        <div class="p-6 bg-white border border-[#eceae4] rounded-xl text-[1rem] leading-8 whitespace-pre-wrap break-words">{{ highlighted_html | safe }}</div>
+      </div>
+
+      <!-- Tab 2: KG Builder -->
+      <div id="panel-kg-builder-tab"
+        class="tab-panel hidden bg-[#fcfbf9] border border-[#eceae4] rounded-2xl p-6 lg:p-8 shadow-[0_4px_24px_rgba(28,28,28,0.03)]">
+        <div
+          class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#eceae4]/60 pb-5 mb-6">
+          <div>
+            <h2 class="text-xl font-semibold tracking-tight text-[#1c1c1c] mb-1">Knowledge Graph Construction</h2>
+            <p class="text-xs text-[#5f5f5d]">Drag entities from the sidebar and drop them here to define agricultural
+              relationships, or use automatic extraction.</p>
+          </div>
+          <div class="shrink-0">
+            <button type="button" id="btnAutoExtract" onclick="autoExtractRelations()"
+              class="btn-inset px-4 py-2 bg-emerald-600 text-white font-semibold rounded-lg text-xs cursor-pointer transition-all duration-200 hover:bg-emerald-700 active:scale-[0.98] flex items-center gap-1.5">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5">
+                <path
+                  d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275Z" />
+                <path d="m5 3 1 2.5L8.5 6 6 7 5 9.5 4 7 1.5 6 4 5Z" />
+                <path d="m19 17 1 2.5 2.5.5-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1Z" />
+              </svg>
+              Auto-Extract KGs
+            </button>
+          </div>
+        </div>
+
+        <!-- Drag and Drop Workspace -->
+        <div
+          class="grid grid-cols-1 md:grid-cols-3 gap-4 items-center bg-[#fbfaf7] border border-[#eceae4] p-5 rounded-xl mb-6">
+          <!-- Subject slot -->
+          <div class="flex flex-col gap-1.5 text-center">
+            <span class="text-[9px] font-bold uppercase tracking-wider text-[#1c1c1c]/70">Subject</span>
+            <div id="slot-subject" ondragover="allowDrop(event)" ondrop="handleDrop(event, 'subject')"
+              class="h-16 border-2 border-dashed border-[#eceae4] rounded-lg bg-white flex items-center justify-center text-xs text-[#5f5f5d] font-medium transition-colors hover:bg-emerald-50/20 hover:border-emerald-300">
+              Drop Subject here
+            </div>
+          </div>
+
+          <!-- Predicate dropdown -->
+          <div class="flex flex-col gap-1.5 text-center">
+            <span class="text-[9px] font-bold uppercase tracking-wider text-[#1c1c1c]/70">Relationship Predicate</span>
+            <select id="select-predicate"
+              class="w-full px-3 py-2.5 text-xs bg-white border border-[#eceae4] rounded-lg transition-all focus:outline-none focus:border-emerald-500 font-medium">
+              <option value="" disabled selected>Select Predicate...</option>
+              {% for pred in predicates %}
+              <option value="{{ pred.label_vi }}">{{ pred.label_vi }} ({{ pred.name }})</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <!-- Object slot -->
+          <div class="flex flex-col gap-1.5 text-center">
+            <span class="text-[9px] font-bold uppercase tracking-wider text-[#1c1c1c]/70">Object</span>
+            <div id="slot-object" ondragover="allowDrop(event)" ondrop="handleDrop(event, 'object')"
+              class="h-16 border-2 border-dashed border-[#eceae4] rounded-lg bg-white flex items-center justify-center text-xs text-[#5f5f5d] font-medium transition-colors hover:bg-emerald-50/20 hover:border-emerald-300">
+              Drop Object here
+            </div>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 mb-6">
+          <button type="button" onclick="clearSlots()"
+            class="px-4 py-1.5 border border-[#eceae4] bg-transparent text-[#1c1c1c] font-medium rounded-lg text-xs cursor-pointer transition-all duration-200 hover:bg-[#eceae4] active:scale-95">
+            Clear
+          </button>
+          <button type="button" onclick="saveRelationTriple()"
+            class="px-4 py-1.5 bg-[#1c1c1c] text-white font-medium rounded-lg text-xs cursor-pointer transition-all duration-200 hover:bg-[#2e2e2e] active:scale-[0.98]">
+            Add Relation
+          </button>
+        </div>
+
+        <!-- Relations Table -->
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-[#1c1c1c]">Relations Table</h3>
+          <button type="button" id="deleteAllRelationsBtn" onclick="deleteAllRelations(this)"
+            class="text-[11px] font-semibold text-red-600 hover:text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 px-2.5 py-1 rounded-lg flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer"
+            title="Delete all relationship triples in this document">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5">
+              <polyline points="3 6 5 6 21 6"></polyline>
+              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+              <line x1="10" y1="11" x2="10" y2="17"></line>
+              <line x1="14" y1="11" x2="14" y2="17"></line>
+            </svg>
+            Delete All
+          </button>
+        </div>
+        <div class="overflow-x-auto border border-[#eceae4] rounded-xl bg-white">
+          <table class="w-full text-left border-collapse" id="relationsTable">
+            <thead>
+              <tr class="bg-[#fbfaf7] border-b border-[#eceae4]">
+                <th class="py-2.5 px-4 text-[10px] font-bold uppercase tracking-wider text-[#5f5f5d]">Subject</th>
+                <th class="py-2.5 px-4 text-[10px] font-bold uppercase tracking-wider text-[#5f5f5d]">Predicate</th>
+                <th class="py-2.5 px-4 text-[10px] font-bold uppercase tracking-wider text-[#5f5f5d]">Object</th>
+                <th class="py-2.5 px-4 text-[10px] font-bold uppercase tracking-wider text-[#5f5f5d] text-right w-16">
+                  Action</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#eceae4]" id="relationsTableBody">
+              {% for rel in doc.get('relations', []) | sort(attribute='subject', case_sensitive=False) %}
+              <tr class="hover:bg-[#1c1c1c]/[0.015] transition-colors duration-150 text-xs">
+                <td class="py-2.5 px-4 font-semibold text-[#1c1c1c]">{{ rel.subject }}</td>
+                <td
+                  class="py-2.5 px-4 text-emerald-700 font-medium bg-emerald-50/20 px-2 py-0.5 rounded border border-emerald-100 inline-block mt-1">
+                  {{ rel.predicate }}</td>
+                <td class="py-2.5 px-4 font-semibold text-[#1c1c1c]">{{ rel.object }}</td>
+                <td class="py-2.5 px-4 text-right">
+                  <button type="button"
+                    data-s="{{ rel.subject }}" data-p="{{ rel.predicate }}" data-o="{{ rel.object }}"
+                    onclick="deleteRelation(this.dataset.s, this.dataset.p, this.dataset.o, this)"
+                    class="text-red-500 hover:text-red-700 cursor-pointer p-1 rounded-lg transition-colors hover:bg-red-50"
+                    title="Delete relation">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                      stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5">
+                      <line x1="18" y1="6" x2="6" y2="18"></line>
+                      <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                  </button>
+                </td>
+              </tr>
+              {% endfor %}
+              {% if not doc.get('relations', []) %}
+              <tr id="noRelationsRow">
+                <td colspan="4" class="py-6 text-center text-xs text-[#5f5f5d] italic">No relations built yet. Drag and
+                  drop to add, or auto-extract!</td>
+              </tr>
+              {% endif %}
+            </tbody>
+          </table>
+        </div>
+
+        <!-- AI Assistant suggestions section -->
+        <div class="mt-8 border-t border-[#eceae4] pt-6">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h4 class="text-xs font-bold text-[#1c1c1c] uppercase tracking-wider flex items-center gap-1.5">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round" class="text-indigo-600 w-3.5 h-3.5">
+                  <path
+                    d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275Z" />
+                  <path d="m5 3 1 2.5L8.5 6 6 7 5 9.5 4 7 1.5 6 4 5Z" />
+                </svg>
+                AI Assistant Suggestions
+              </h4>
+              <p class="text-[10px] text-[#5f5f5d]">Let the AI analyze the document and suggest relationship triples.
+              </p>
+            </div>
+            <button type="button" id="btnSuggestRelations" onclick="aiSuggestRelations()"
+              class="px-3 py-1.5 border border-indigo-200 text-indigo-600 rounded-lg cursor-pointer bg-indigo-50/50 hover:bg-indigo-600 hover:text-white hover:border-indigo-600 active:scale-95 transition-all duration-200 text-xs font-semibold flex items-center gap-1.5">
+              AI Suggest Relations
+            </button>
+          </div>
+
+          <div id="aiSuggestionsContainer"
+            class="hidden grid grid-cols-1 gap-2.5 max-h-60 overflow-y-auto p-4 bg-indigo-50/15 border border-indigo-100 rounded-xl">
+            <!-- Dynamically populated by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 3: Visual Graph -->
+      <div id="panel-graph-tab"
+        class="tab-panel hidden bg-[#fcfbf9] border border-[#eceae4] rounded-2xl p-6 lg:p-8 shadow-[0_4px_24px_rgba(28,28,28,0.03)]">
+        <div class="flex items-center justify-between border-b border-[#eceae4]/60 pb-4 mb-6">
+          <div>
+            <h2 class="text-xl font-semibold tracking-tight text-[#1c1c1c] mb-1">Knowledge Graph Visualization</h2>
+            <p class="text-xs text-[#5f5f5d]">Zoom, pan, and drag nodes to explore the generated entity relationships.
+            </p>
+          </div>
+          <button type="button" onclick="openGraphModal()"
+            class="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 text-xs font-semibold rounded-lg shadow-sm transition-all duration-150 flex items-center gap-1.5 cursor-pointer active:scale-95"
+            title="Open graph in full-width modal">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 3 21 3 21 9"></polyline>
+              <polyline points="9 21 3 21 3 15"></polyline>
+              <line x1="21" y1="3" x2="14" y2="10"></line>
+              <line x1="3" y1="21" x2="10" y2="14"></line>
+            </svg>
+            <span>Full Width Modal</span>
+          </button>
+        </div>
+
+        <div id="graphContainer"
+          class="w-full h-[500px] bg-white border border-[#eceae4] rounded-xl overflow-hidden relative">
+
+          <!-- Floating Controls inside graph canvas -->
+          <div
+            class="absolute top-3 right-3 z-20 flex items-center gap-1 bg-white/90 backdrop-blur border border-[#eceae4] p-1 rounded-xl shadow-md">
+            <button type="button" onclick="zoomGraph(1.2)"
+              class="p-1.5 hover:bg-emerald-50 hover:text-emerald-600 rounded-lg text-[#1c1c1c] transition-colors cursor-pointer"
+              title="Zoom In (+)">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+              </svg>
+            </button>
+            <button type="button" onclick="zoomGraph(0.8)"
+              class="p-1.5 hover:bg-emerald-50 hover:text-emerald-600 rounded-lg text-[#1c1c1c] transition-colors cursor-pointer"
+              title="Zoom Out (-)">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4" />
+              </svg>
+            </button>
+            <button type="button" onclick="resetGraphView()"
+              class="p-1.5 hover:bg-emerald-50 hover:text-emerald-600 rounded-lg text-[#1c1c1c] transition-colors cursor-pointer"
+              title="Center & Fit View">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+            </button>
+            <div class="w-px h-4 bg-[#eceae4] mx-0.5"></div>
+            <button type="button" onclick="openGraphModal()"
+              class="px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold rounded-lg transition-colors cursor-pointer flex items-center gap-1"
+              title="Open graph in full-width modal">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="15 3 21 3 21 9"></polyline>
+                <polyline points="9 21 3 21 3 15"></polyline>
+                <line x1="21" y1="3" x2="14" y2="10"></line>
+                <line x1="3" y1="21" x2="10" y2="14"></line>
+              </svg>
+              <span>Full Width</span>
+            </button>
+          </div>
+
+          <!-- Loading state / instructions -->
+          <div id="graphEmptyState"
+            class="absolute inset-0 flex flex-col items-center justify-center text-center p-6 bg-white/95 z-10 transition-opacity duration-200">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round" class="text-[#5f5f5d] mb-2">
+              <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+            </svg>
+            <p class="text-xs font-semibold text-[#1c1c1c]">No graph data found</p>
+            <p class="text-[10px] text-[#5f5f5d] max-w-[280px]">Build relations in the KG Builder tab first to visualize
+              the graph.</p>
+          </div>
+
+          <!-- Vis network container -->
+          <div id="networkCanvas" class="w-full h-full"></div>
+        </div>
+      </div>
+
+      <!-- Tab 4: PRAI Framework {P, R, A, I} -->
+      <div id="panel-prai-tab"
+        class="tab-panel hidden bg-[#fcfbf9] border border-[#eceae4] rounded-2xl p-6 lg:p-8 shadow-[0_4px_24px_rgba(28,28,28,0.03)]">
+
+        <!-- Header & LaTeX / Formula description -->
+        <div
+          class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#eceae4]/60 pb-5 mb-6">
+          <div>
+            <div class="flex items-center gap-2 mb-1 flex-wrap">
+              <h2 class="text-xl font-semibold tracking-tight text-[#1c1c1c]">Structured Entity Extraction</h2>
+            </div>
+            <p class="text-xs text-[#5f5f5d]">
+              Agricultural Situation Abstraction: <strong class="text-red-700">P</strong> (Problems), <strong
+                class="text-indigo-700">R</strong> (Practices), <strong class="text-emerald-700">A</strong> (Actors),
+              and <strong class="text-purple-700">I</strong> (Impacts).
+            </p>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="shrink-0 flex items-center gap-2 flex-wrap">
+            <button type="button" onclick="extractPraiGliner(this)" id="extractPraiGlinerBtn"
+              class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg shadow-sm transition-all duration-150 flex items-center gap-1.5 cursor-pointer active:scale-95">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+              </svg>
+              Extract with GLiNER2
+            </button>
+            <button type="button" onclick="extractPraiAi(this)" id="extractPraiAiBtn"
+              class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg shadow-sm transition-all duration-150 flex items-center gap-1.5 cursor-pointer active:scale-95">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+              </svg>
+              AI Extract
+            </button>
+            <button type="button" onclick="clearPraiExtractions(this)"
+              class="p-1.5 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-lg border border-transparent hover:border-red-200 transition-colors cursor-pointer"
+              title="Clear PRAI Extractions">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- 4-Card Category Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+          <!-- Category P: Problems -->
+          <div class="bg-white border border-[#eceae4] rounded-xl p-5 shadow-sm">
+            <div class="flex items-center justify-between pb-3 mb-4 border-b border-[#eceae4]">
+              <div class="flex items-center gap-2">
+                <span
+                  class="w-7 h-7 flex items-center justify-center font-bold text-xs bg-red-100 text-red-700 rounded-lg border border-red-200">P</span>
+                <div>
+                  <h3 class="text-xs font-bold text-[#1c1c1c] uppercase tracking-wider">Problems</h3>
+                  <p class="text-[10px] text-[#5f5f5d]">Diseases, pests, weeds, climate stresses</p>
+                </div>
+              </div>
+              <span id="countP"
+                class="text-[11px] font-semibold text-red-700 bg-red-50 px-2 py-0.5 rounded-full border border-red-100">0</span>
+            </div>
+            <div id="listP" class="space-y-2 min-h-[100px]">
+              <div class="text-center py-6 text-xs text-[#5f5f5d] italic">No Problems extracted yet.</div>
+            </div>
+          </div>
+
+          <!-- Category R: Practices -->
+          <div class="bg-white border border-[#eceae4] rounded-xl p-5 shadow-sm">
+            <div class="flex items-center justify-between pb-3 mb-4 border-b border-[#eceae4]">
+              <div class="flex items-center gap-2">
+                <span
+                  class="w-7 h-7 flex items-center justify-center font-bold text-xs bg-indigo-100 text-indigo-700 rounded-lg border border-indigo-200">R</span>
+                <div>
+                  <h3 class="text-xs font-bold text-[#1c1c1c] uppercase tracking-wider">Practices</h3>
+                  <p class="text-[10px] text-[#5f5f5d]">Actions, treatments, fertilizer, techniques</p>
+                </div>
+              </div>
+              <span id="countR"
+                class="text-[11px] font-semibold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-full border border-indigo-100">0</span>
+            </div>
+            <div id="listR" class="space-y-2 min-h-[100px]">
+              <div class="text-center py-6 text-xs text-[#5f5f5d] italic">No Practices extracted yet.</div>
+            </div>
+          </div>
+
+          <!-- Category A: Actors -->
+          <div class="bg-white border border-[#eceae4] rounded-xl p-5 shadow-sm">
+            <div class="flex items-center justify-between pb-3 mb-4 border-b border-[#eceae4]">
+              <div class="flex items-center gap-2">
+                <span
+                  class="w-7 h-7 flex items-center justify-center font-bold text-xs bg-emerald-100 text-emerald-700 rounded-lg border border-emerald-200">A</span>
+                <div>
+                  <h3 class="text-xs font-bold text-[#1c1c1c] uppercase tracking-wider">Actors</h3>
+                  <p class="text-[10px] text-[#5f5f5d]">Farmers, experts, researchers (explicit & implicit)</p>
+                </div>
+              </div>
+              <span id="countA"
+                class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-100">0</span>
+            </div>
+            <div id="listA" class="space-y-2 min-h-[100px]">
+              <div class="text-center py-6 text-xs text-[#5f5f5d] italic">No Actors extracted yet.</div>
+            </div>
+          </div>
+
+          <!-- Category I: Impacts -->
+          <div class="bg-white border border-[#eceae4] rounded-xl p-5 shadow-sm">
+            <div class="flex items-center justify-between pb-3 mb-4 border-b border-[#eceae4]">
+              <div class="flex items-center gap-2">
+                <span
+                  class="w-7 h-7 flex items-center justify-center font-bold text-xs bg-purple-100 text-purple-700 rounded-lg border border-purple-200">I</span>
+                <div>
+                  <h3 class="text-xs font-bold text-[#1c1c1c] uppercase tracking-wider">Impacts</h3>
+                  <p class="text-[10px] text-[#5f5f5d]">Yield outcomes, crop stress, economic losses</p>
+                </div>
+              </div>
+              <span id="countI"
+                class="text-[11px] font-semibold text-purple-700 bg-purple-50 px-2 py-0.5 rounded-full border border-purple-100">0</span>
+            </div>
+            <div id="listI" class="space-y-2 min-h-[100px]">
+              <div class="text-center py-6 text-xs text-[#5f5f5d] italic">No Impacts extracted yet.</div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Section: PRAI Structured Narrative Sentences (P + R + A + I + KG) -->
+        <div class="mt-8 border-t border-[#eceae4] pt-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
+            <div>
+              <h3 class="text-base font-bold tracking-tight text-[#1c1c1c] flex items-center gap-2">
+                <span>PRAI Narrative Synthesis</span>
+              </h3>
+              <p class="text-xs text-[#5f5f5d]">Synthesizes complete narrative sentences combining Actor (A), Problem
+                (P), Practice (R), and Impact (I).</p>
+            </div>
+            <button type="button" onclick="synthesizePraiSentences(this)" id="synthesizePraiSentencesBtn"
+              class="px-3.5 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-xs font-semibold rounded-lg shadow-sm transition-all duration-150 flex items-center gap-2 cursor-pointer shrink-0 active:scale-95">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L5.603 15.11a2 2 0 00-1.782.915l-1.29 2.15a2 2 0 001.718 3.028h15.502a2 2 0 001.718-3.028l-1.29-2.15zM12 3v9m0 0l-3-3m3 3l3-3" />
+              </svg>
+              Synthesize Sentences (AI)
+            </button>
+          </div>
+
+          <div id="praiSentencesContainer" class="space-y-3">
+            <div class="text-center py-6 text-xs text-[#5f5f5d] italic bg-white border border-[#eceae4] rounded-xl p-4">
+              No PRAI narrative sentences generated yet. Click <strong>"Synthesize Sentences (AI)"</strong> to construct
+              structured narratives.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 5: Adoption & Evidence (AgriSignal / PRAI-A) -->
+      <div id="panel-signals-tab"
+        class="tab-panel hidden bg-[#fcfbf9] border border-[#eceae4] rounded-2xl p-6 lg:p-8 shadow-[0_4px_24px_rgba(28,28,28,0.03)]">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#eceae4]/60 pb-5 mb-6">
+          <div>
+            <h2 class="text-xl font-semibold tracking-tight text-[#1c1c1c] mb-1">Adoption &amp; Evidence <span class="text-xs font-semibold text-amber-700 align-middle">AgriSignal</span></h2>
+            <p class="text-xs text-[#5f5f5d] max-w-2xl">Was each practice actually <strong>implemented</strong>, only <strong>piloted</strong>, merely <strong>planned/recommended</strong> or <strong>negated</strong>? What evidence supports its outcome? This document's NER entities and PRAI items extend the rule lexicon.</p>
+          </div>
+          <div class="shrink-0 flex items-center gap-2 flex-wrap">
+            <label class="flex items-center gap-1.5 text-[11px]"><input type="checkbox" id="sigUseNer" checked> NER</label>
+            <label class="flex items-center gap-1.5 text-[11px]"><input type="checkbox" id="sigUsePrai" checked> PRAI</label>
+            <button type="button" onclick="runSignals(this)"
+              class="px-3 py-1.5 bg-[#1c1c1c] text-white text-xs font-semibold rounded-lg btn-inset cursor-pointer active:scale-95">Analyze adoption</button>
+          </div>
+        </div>
+        <div id="signalsSummary" class="mb-3"></div>
+        <div id="signalsContainer" class="space-y-3">
+          <div class="text-center py-6 text-xs text-[#5f5f5d] italic bg-white border border-[#eceae4] rounded-xl p-4">Not analyzed yet. Click <strong>Analyze adoption</strong>.</div>
+        </div>
+
+        <div class="mt-8 border-t border-[#eceae4] pt-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
+            <div>
+              <h3 class="text-base font-bold tracking-tight">PRAI-A grounding</h3>
+              <p class="text-xs text-[#5f5f5d] max-w-2xl">Checks every Practice extracted in the PRAI tab: is it a verbatim span of the text (hallucination check), and what adoption stage does the text give it?</p>
+            </div>
+            <button type="button" onclick="groundPrai(this)"
+              class="px-3.5 py-2 bg-gradient-to-r from-amber-600 to-emerald-600 text-white text-xs font-semibold rounded-lg shadow-sm cursor-pointer shrink-0 active:scale-95">Ground PRAI practices</button>
+          </div>
+          <div id="groundingContainer">
+            <div class="text-center py-6 text-xs text-[#5f5f5d] italic bg-white border border-[#eceae4] rounded-xl p-4">Extract PRAI items first, then ground them here.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sidebar / Entities summary table -->
+    <div class="bg-[#fcfbf9] border border-[#eceae4] rounded-2xl p-6 shadow-[0_4px_24px_rgba(28,28,28,0.03)]">
+      <h2 class="text-lg font-semibold tracking-tight mb-1">Entity Summary</h2>
+      <p class="text-xs text-[#5f5f5d] leading-relaxed mb-6">
+        A summary of all named entities extracted and saved in this document.
+      </p>
+
+      <!-- Entity Summary Table -->
+      <div class="overflow-x-auto mb-6">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="border-b border-[#eceae4]">
+              <th class="py-2.5 px-3 text-[10px] font-bold uppercase tracking-wider text-[#5f5f5d]">Label</th>
+              <th class="py-2.5 px-3 text-[10px] font-bold uppercase tracking-wider text-[#5f5f5d]">Entities Found</th>
+              <th class="py-2.5 px-3 text-[10px] font-bold uppercase tracking-wider text-[#5f5f5d] text-right">Count
+              </th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[#eceae4]">
+            {% for label in doc.labels %}
+            {% set label_idx = loop.index0 % 8 %}
+            <tr class="hover:bg-[#1c1c1c]/[0.015] transition-colors duration-150">
+              <td class="py-2.5 px-3">
+                <span class="inline-flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full ner-chip-{{ label_idx }}"></span>
+                  <span class="text-xs font-bold uppercase tracking-wider">{{ label }}</span>
+                </span>
+              </td>
+              <td class="py-2.5 px-3 text-xs leading-relaxed">
+                {% set label_entities = doc.entities.get(label, []) %}
+                {% for entity in label_entities %}
+                <span draggable="true" ondragstart="dragEntity(event)"
+                  data-entity="{{ entity.text if entity.text is defined else entity }}"
+                  class="ner-entity ner-tag-{{ label_idx }} mr-1 mb-1.5 inline-block cursor-grab active:cursor-grabbing hover:scale-105 transform transition-all duration-150"
+                  title="Drag to Subject or Object slot. Confidence: {{ (entity.confidence * 100) | round(1) if entity.confidence is defined else 'N/A' }}%">
+                  {{ entity.text if entity.text is defined else entity }}
+                </span>
+                {% endfor %}
+                {% if not label_entities %}
+                <span class="text-xs text-[#5f5f5d] italic">None found</span>
+                {% endif %}
+              </td>
+              <td class="py-2.5 px-3 text-xs text-right font-medium tabular-nums">{{ label_entities | length }}</td>
+            </tr>
+            {% endfor %}
+            {% if not doc.labels %}
+            <tr><td colspan="3" class="py-4 px-3 text-xs text-[#5f5f5d] italic">No named entities: this document was saved without NER
+              (GLiNER2 not installed or turned off). Adoption &amp; Evidence still works with the rule lexicon.</td></tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Danger zone / Delete document -->
+      <div class="border-t border-[#eceae4] pt-5 mt-6">
+        {% if doc.author == username %}
+        <h4 class="text-xs font-semibold uppercase tracking-wider text-red-600 mb-2">Danger Zone</h4>
+        <p class="text-xs text-[#5f5f5d] mb-4">Deleting this document is permanent and cannot be undone.</p>
+        <form action="/spaces/{{ doc._id }}/delete" method="POST" id="deleteDocForm" class="m-0">
+          <button type="submit"
+            class="w-full py-2 text-sm font-medium border border-red-300 text-red-600 rounded-lg bg-transparent cursor-pointer transition-all duration-200 hover:bg-red-600 hover:text-white hover:border-red-600 active:scale-95 focus:outline-none focus:ring-2 focus:ring-red-500/20">
+            Delete Document
+          </button>
+        </form>
+        {% else %}
+        <div
+          class="flex items-center gap-2 p-3.5 bg-[#f4f1e6]/40 border border-[#eceae4] rounded-xl text-xs text-[#5f5f5d]">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" class="shrink-0">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+          <span>This document is read-only. Only the author (<strong>{{ doc.author }}</strong>) can delete this
+            document.</span>
+        </div>
+        {% endif %}
+      </div>
+
+    </div>
+
+  </div>
+
+</main>
+{% endblock %}
+
+{% block scripts %}
+<!-- Load Vis-Network standing JS package via CDN -->
+<script type="text/javascript" src="/static/vendor/vis-network-9.1.9.min.js"></script>
+
+<script>
+  // Document details reference
+  const docId = "{{ doc._id }}";
+
+  function escapeHtml(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+  }
+
+  // 1. Tab Navigation Logic
+  function switchTab(tabId) {
+    const validTabs = ['annotated-tab', 'kg-builder-tab', 'graph-tab', 'prai-tab', 'signals-tab'];
+    if (!validTabs.includes(tabId)) {
+      tabId = 'annotated-tab';
+    }
+
+    // Hide all panels
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+    // Show chosen panel
+    const targetPanel = document.getElementById('panel-' + tabId);
+    if (targetPanel) targetPanel.classList.remove('hidden');
+
+    // Update button styles
+    document.querySelectorAll('[id^="btn-"]').forEach(btn => {
+      btn.classList.remove('border-emerald-500', 'text-emerald-600');
+      btn.classList.add('border-transparent', 'text-[#5f5f5d]');
+    });
+
+    const activeBtn = document.getElementById('btn-' + tabId);
+    if (activeBtn) {
+      activeBtn.classList.remove('border-transparent', 'text-[#5f5f5d]');
+      activeBtn.classList.add('border-emerald-500', 'text-emerald-600');
+    }
+
+    // Save to localStorage & update URL hash
+    try {
+      localStorage.setItem('active_space_tab_' + docId, tabId);
+      if (window.location.hash !== '#' + tabId) {
+        history.replaceState(null, '', '#' + tabId);
+      }
+    } catch (e) { }
+
+    // If active tab is graph-tab, initialize/redraw the graph
+    if (tabId === 'graph-tab') {
+      drawGraph();
+    }
+  }
+
+  // Restore active tab on DOMContentLoaded
+  document.addEventListener('DOMContentLoaded', () => {
+    const hash = window.location.hash.replace('#', '');
+    const validTabs = ['annotated-tab', 'kg-builder-tab', 'graph-tab', 'prai-tab', 'signals-tab'];
+    let savedTab = '';
+    try {
+      savedTab = localStorage.getItem('active_space_tab_' + docId);
+    } catch (e) { }
+
+    let initialTab = 'annotated-tab';
+    if (validTabs.includes(hash)) {
+      initialTab = hash;
+    } else if (validTabs.includes(savedTab)) {
+      initialTab = savedTab;
+    }
+
+    switchTab(initialTab);
+    renderPraiData(initialPraiData);
+  });
+
+  // 2. HTML5 Drag and Drop Handlers
+  let draggedEntity = null;
+
+  function dragEntity(ev) {
+    draggedEntity = ev.target.getAttribute('data-entity');
+    ev.dataTransfer.setData("text/plain", draggedEntity);
+    ev.dataTransfer.effectAllowed = "copy";
+  }
+
+  function allowDrop(ev) {
+    ev.preventDefault();
+    ev.dataTransfer.dropEffect = "copy";
+  }
+
+  function handleDrop(ev, slotType) {
+    ev.preventDefault();
+    const entity = ev.dataTransfer.getData("text/plain") || draggedEntity;
+    if (!entity) return;
+
+    const slot = document.getElementById('slot-' + slotType);
+    slot.textContent = entity;
+    slot.className = "h-16 border-2 border-solid border-emerald-500 bg-emerald-50/20 rounded-lg flex items-center justify-center text-xs text-[#1c1c1c] font-semibold transition-all duration-200 select-all cursor-default";
+  }
+
+  function clearSlots() {
+    const subjectSlot = document.getElementById('slot-subject');
+    subjectSlot.textContent = "Drop Subject here";
+    subjectSlot.className = "h-16 border-2 border-dashed border-[#eceae4] rounded-lg bg-white flex items-center justify-center text-xs text-[#5f5f5d] font-medium transition-colors hover:bg-emerald-50/20 hover:border-emerald-300";
+
+    const objectSlot = document.getElementById('slot-object');
+    objectSlot.textContent = "Drop Object here";
+    objectSlot.className = "h-16 border-2 border-dashed border-[#eceae4] rounded-lg bg-white flex items-center justify-center text-xs text-[#5f5f5d] font-medium transition-colors hover:bg-emerald-50/20 hover:border-emerald-300";
+
+    document.getElementById('select-predicate').selectedIndex = 0;
+  }
+
+  // 3. AJAX KG Triples Persistence Logic
+  async function saveRelationTriple() {
+    const subjectSlot = document.getElementById('slot-subject');
+    const objectSlot = document.getElementById('slot-object');
+    const selectPredicate = document.getElementById('select-predicate');
+
+    const subject = subjectSlot.textContent.trim();
+    const object = objectSlot.textContent.trim();
+    const predicate = selectPredicate.value;
+
+    if (subject === "Drop Subject here" || !subject) {
+      alert("Please drag and drop a Subject entity.");
+      return;
+    }
+    if (!predicate) {
+      alert("Please select a relationship predicate.");
+      return;
+    }
+    if (object === "Drop Object here" || !object) {
+      alert("Please drag and drop an Object entity.");
+      return;
+    }
+
+    try {
+      const response = await fetch(`/spaces/${docId}/relations/add`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ subject, predicate, object })
+      });
+      const data = await response.json();
+      if (data.success) {
+        addRelationToTable(subject, predicate, object);
+        clearSlots();
+      } else {
+        alert("Failed to save relation: " + (data.error || "Unknown error"));
+      }
+    } catch (err) {
+      console.error(err);
+      alert("Connection error occurred while saving relation.");
+    }
+  }
+
+  async function deleteRelation(subject, predicate, object, btn) {
+    if (!confirm(`Are you sure you want to delete this relation: "${subject} ${predicate} ${object}"?`)) {
+      return;
+    }
+
+    try {
+      const response = await fetch(`/spaces/${docId}/relations/delete`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ subject, predicate, object })
+      });
+      const data = await response.json();
+      if (data.success) {
+        const row = btn.closest('tr');
+        row.remove();
+        checkTableEmpty();
+      } else {
+        alert("Failed to delete relation: " + (data.error || "Unknown error"));
+      }
+    } catch (err) {
+      console.error(err);
+      alert("Connection error occurred while deleting relation.");
+    }
+  }
+
+  async function autoExtractRelations() {
+    const btn = document.getElementById('btnAutoExtract');
+    const originalText = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = `
+        <svg class="animate-spin h-3.5 w-3.5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+        </svg>
+        Extracting...
+      `;
+
+    try {
+      const response = await fetch(`/spaces/${docId}/relations/auto-extract`, {
+        method: 'POST'
+      });
+      const data = await response.json();
+      if (data.success) {
+        repopulateRelationsTable(data.relations);
+      } else {
+        alert("Failed to auto-extract relations: " + (data.error || "Unknown error"));
+      }
+    } catch (err) {
+      console.error(err);
+      alert("Connection error occurred during auto-extraction.");
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = originalText;
+    }
+  }
+
+  async function aiSuggestRelations() {
+    const btn = document.getElementById('btnSuggestRelations');
+    const container = document.getElementById('aiSuggestionsContainer');
+    const originalText = btn.innerHTML;
+
+    btn.disabled = true;
+    btn.innerHTML = `
+        <svg class="animate-spin h-3.5 w-3.5 text-indigo-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+        </svg>
+        Suggesting...
+      `;
+
+    container.classList.remove('hidden');
+    container.innerHTML = `
+        <div class="flex items-center justify-center gap-2 py-4 text-indigo-600 text-xs font-medium">
+          <svg class="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+          </svg>
+          LLM is analyzing document relations...
+        </div>
+      `;
+
+    try {
+      const response = await fetch(`/spaces/${docId}/relations/suggest`, {
+        method: 'POST'
+      });
+      const data = await response.json();
+      if (data.success) {
+        container.innerHTML = '';
+        if (!data.suggestions || data.suggestions.length === 0) {
+          container.innerHTML = `
+              <div class="text-center py-4 text-xs text-[#5f5f5d] italic">
+                No relationship suggestions found in this text.
+              </div>
+            `;
+          return;
+        }
+
+        data.suggestions.forEach(sug => {
+          const div = document.createElement('div');
+          div.className = "flex items-center justify-between p-2.5 bg-white border border-[#eceae4] rounded-lg shadow-sm hover:border-indigo-300 transition-colors duration-150 gap-2";
+
+          const escSub = escapeHtmlString(sug.subject);
+          const escPred = escapeHtmlString(sug.predicate);
+          const escObj = escapeHtmlString(sug.object);
+          const isAdded = Boolean(sug.already_exists);
+
+          div.innerHTML = `
+              <div class="flex items-center gap-2 text-xs flex-wrap">
+                <span class="font-semibold text-[#1c1c1c]">${escSub}</span>
+                <span class="text-indigo-600 font-medium bg-indigo-50 border border-indigo-100 px-1.5 py-0.5 rounded text-[10px]">${escPred}</span>
+                <span class="font-semibold text-[#1c1c1c]">${escObj}</span>
+                ${isAdded ? `
+                  <span class="text-[10px] text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded flex items-center gap-1 font-semibold" title="Already added in Relations Table">
+                    <svg class="w-3 h-3 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                    Already in Table
+                  </span>
+                ` : ''}
+                ${sug.in_settings ? `
+                  <span class="text-[10px] text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded flex items-center gap-1 font-medium" title="Predicate registered in Settings">
+                    <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                    In Settings
+                  </span>
+                ` : `
+                  <button 
+                    type="button" 
+                    data-p="${escapeHtml(sug.predicate)}"
+                    onclick="addPredicateToSettings(this.dataset.p, this)"
+                    class="text-[10px] text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200 px-1.5 py-0.5 rounded flex items-center gap-1 font-medium transition-colors cursor-pointer"
+                    title="Add predicate to settings with LLM auto-fill"
+                  >
+                    <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+                    Add Predicate
+                  </button>
+                `}
+              </div>
+              ${isAdded ? `
+                <button 
+                  type="button" 
+                  disabled
+                  class="px-2.5 py-1 bg-slate-100 text-slate-400 rounded text-[10px] font-semibold cursor-not-allowed shrink-0 flex items-center gap-1 opacity-70"
+                >
+                  <svg class="w-3 h-3 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                  Added
+                </button>
+              ` : `
+                <button 
+                  type="button" 
+                  data-s="${escapeHtml(sug.subject)}" data-p="${escapeHtml(sug.predicate)}" data-o="${escapeHtml(sug.object)}"
+                  onclick="acceptSuggestion(this.dataset.s, this.dataset.p, this.dataset.o, this)"
+                  class="px-2.5 py-1 bg-indigo-600 text-white rounded text-[10px] font-semibold hover:bg-indigo-700 active:scale-95 transition-all duration-150 cursor-pointer shrink-0"
+                >
+                  Add to Graph
+                </button>
+              `}
+            `;
+          container.appendChild(div);
+        });
+      } else {
+        container.innerHTML = `
+            <div class="text-center py-4 text-xs text-red-600 font-medium">
+              Failed to suggest relations: ${data.error || 'Unknown error'}
+            </div>
+          `;
+      }
+    } catch (err) {
+      console.error(err);
+      container.innerHTML = `
+          <div class="text-center py-4 text-xs text-red-600 font-medium">
+            Connection error occurred.
+          </div>
+        `;
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = originalText;
+    }
+  }
+
+  async function addPredicateToSettings(predName, btnElement) {
+    const originalText = btnElement.innerHTML;
+    btnElement.disabled = true;
+    btnElement.innerHTML = `
+      <svg class="animate-spin h-2.5 w-2.5 text-amber-700" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+      </svg>
+      Saving...
+    `;
+
+    try {
+      const response = await fetch('/settings/predicates/add_auto', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ predicate: predName })
+      });
+      const data = await response.json();
+      if (data.success) {
+        const badge = document.createElement('span');
+        badge.className = "text-[10px] text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded flex items-center gap-1 font-medium";
+        badge.title = "Predicate registered in Settings";
+        badge.innerHTML = `
+          <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+          ${data.already_exists ? 'In Settings' : 'Added to Settings'}
+        `;
+        btnElement.parentNode.replaceChild(badge, btnElement);
+      } else {
+        alert('Failed to add predicate: ' + (data.error || 'Unknown error'));
+        btnElement.disabled = false;
+        btnElement.innerHTML = originalText;
+      }
+    } catch (err) {
+      console.error(err);
+      alert('Connection error while adding predicate to settings.');
+      btnElement.disabled = false;
+      btnElement.innerHTML = originalText;
+    }
+  }
+
+  async function acceptSuggestion(subject, predicate, object, btn) {
+    const originalText = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = "Adding...";
+
+    try {
+      const response = await fetch(`/spaces/${docId}/relations/add`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ subject, predicate, object })
+      });
+      const data = await response.json();
+      if (data.success) {
+        addRelationToTable(subject, predicate, object);
+        const sugCard = btn.closest('.flex');
+        sugCard.remove();
+
+        const container = document.getElementById('aiSuggestionsContainer');
+        if (container.children.length === 0) {
+          container.innerHTML = `
+              <div class="text-center py-4 text-xs text-[#5f5f5d] italic">
+                All suggestions processed!
+              </div>
+            `;
+        }
+      } else {
+        alert("Failed to save relation: " + (data.error || "Unknown error"));
+        btn.disabled = false;
+        btn.textContent = originalText;
+      }
+    } catch (err) {
+      console.error(err);
+      alert("Connection error occurred.");
+      btn.disabled = false;
+      btn.textContent = originalText;
+    }
+  }
+
+  // 4. Table Helpers
+  function sortRelationsTable() {
+    const tbody = document.getElementById('relationsTableBody');
+    if (!tbody) return;
+    const rows = Array.from(tbody.querySelectorAll('tr:not(#noRelationsRow)'));
+    if (rows.length <= 1) return;
+
+    rows.sort((a, b) => {
+      const subA = (a.cells[0]?.textContent || '').trim().toLowerCase();
+      const subB = (b.cells[0]?.textContent || '').trim().toLowerCase();
+      return subA.localeCompare(subB, 'vi', { sensitivity: 'base' });
+    });
+
+    rows.forEach(r => tbody.appendChild(r));
+  }
+
+  function addRelationToTable(subject, predicate, object) {
+    const tbody = document.getElementById('relationsTableBody');
+    const noRelationsRow = document.getElementById('noRelationsRow');
+    if (noRelationsRow) {
+      noRelationsRow.remove();
+    }
+
+    const escSub = escapeHtmlString(subject);
+    const escPred = escapeHtmlString(predicate);
+    const escObj = escapeHtmlString(object);
+
+    const tr = document.createElement('tr');
+    tr.className = "hover:bg-[#1c1c1c]/[0.015] transition-colors duration-150 text-xs";
+    tr.innerHTML = `
+        <td class="py-2.5 px-4 font-semibold text-[#1c1c1c]">${escSub}</td>
+        <td class="py-2.5 px-4"><span class="text-emerald-700 font-medium bg-emerald-50/20 px-2 py-0.5 rounded border border-emerald-100 inline-block">${escPred}</span></td>
+        <td class="py-2.5 px-4 font-semibold text-[#1c1c1c]">${escObj}</td>
+        <td class="py-2.5 px-4 text-right">
+          <button 
+            type="button" 
+            data-s="${escapeHtml(subject)}" data-p="${escapeHtml(predicate)}" data-o="${escapeHtml(object)}"
+            onclick="deleteRelation(this.dataset.s, this.dataset.p, this.dataset.o, this)"
+            class="text-red-500 hover:text-red-700 cursor-pointer p-1 rounded-lg transition-colors hover:bg-red-50"
+            title="Delete relation"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          </button>
+        </td>
+      `;
+    tbody.appendChild(tr);
+    sortRelationsTable();
+  }
+
+  function repopulateRelationsTable(relations) {
+    const tbody = document.getElementById('relationsTableBody');
+    tbody.innerHTML = '';
+
+    if (!relations || relations.length === 0) {
+      tbody.innerHTML = `
+          <tr id="noRelationsRow">
+            <td colspan="4" class="py-6 text-center text-xs text-[#5f5f5d] italic">No relations built yet. Drag and drop to add, or auto-extract!</td>
+          </tr>
+        `;
+      return;
+    }
+
+    const sortedRelations = Array.from(relations).sort((a, b) => 
+      (a.subject || '').trim().toLowerCase().localeCompare((b.subject || '').trim().toLowerCase(), 'vi', { sensitivity: 'base' })
+    );
+
+    sortedRelations.forEach(rel => {
+      addRelationToTable(rel.subject, rel.predicate, rel.object);
+    });
+  }
+
+  async function deleteAllRelations(btn) {
+    const tableBody = document.getElementById('relationsTableBody');
+    const rows = tableBody.querySelectorAll('tr:not(#noRelationsRow)');
+    if (rows.length === 0) {
+      alert("There are no relations to delete.");
+      return;
+    }
+
+    if (!confirm("Are you sure you want to delete ALL relationship triples from this document?")) {
+      return;
+    }
+
+    const originalHTML = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = `
+      <svg class="animate-spin h-3.5 w-3.5 text-red-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+      </svg>
+      Deleting...
+    `;
+
+    try {
+      const response = await fetch(`/spaces/${docId}/relations/delete-all`, {
+        method: 'POST'
+      });
+      const data = await response.json();
+      if (data.success) {
+        repopulateRelationsTable([]);
+        if (typeof drawGraph === 'function') {
+          drawGraph();
+        }
+      } else {
+        alert("Failed to delete all relations: " + (data.error || "Unknown error"));
+      }
+    } catch (err) {
+      console.error(err);
+      alert("Connection error occurred while deleting relations.");
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = originalHTML;
+    }
+  }
+
+  function checkTableEmpty() {
+    const tbody = document.getElementById('relationsTableBody');
+    if (tbody.children.length === 0) {
+      tbody.innerHTML = `
+          <tr id="noRelationsRow">
+            <td colspan="4" class="py-6 text-center text-xs text-[#5f5f5d] italic">No relations built yet. Drag and drop to add, or auto-extract!</td>
+          </tr>
+        `;
+    }
+  }
+
+  function escapeHtmlString(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  // 5. Vis-network drawing logic
+  let networkInstance = null;
+
+  // Build entity color mapping from doc.entities and doc.labels
+  const entityColors = {};
+  {% for label in doc.labels %}
+  {% set label_idx = loop.index0 % 8 %}
+  {% set label_entities = doc.entities.get(label, []) %}
+  {% for entity in label_entities %}
+  {% set ent_text = entity.text if entity.text is defined else entity %}
+  entityColors["{{ ent_text | escape | replace('\"', '\\\"') | replace('\'', '\\\'') }}".toLowerCase().trim()] = {{ label_idx }};
+  {% endfor %}
+  {% endfor %}
+
+  function drawGraph() {
+    const rows = document.querySelectorAll('#relationsTableBody tr');
+    const edges = [];
+    const nodeSet = new Set();
+
+    rows.forEach(row => {
+      if (row.id === 'noRelationsRow') return;
+      const cols = row.querySelectorAll('td');
+      if (cols.length < 3) return;
+
+      const subject = cols[0].textContent.trim();
+      const predicate = cols[1].textContent.trim();
+      const object = cols[2].textContent.trim();
+
+      nodeSet.add(subject);
+      nodeSet.add(object);
+
+      edges.push({
+        from: subject,
+        to: object,
+        label: predicate,
+        arrows: 'to',
+        font: { align: 'horizontal', size: 9, color: '#4b5563', background: '#f9fafb' },
+        color: { color: '#9ca3af', hover: '#4b5563', highlight: '#374151' }
+      });
+    });
+
+    const emptyState = document.getElementById('graphEmptyState');
+    if (nodeSet.size === 0) {
+      emptyState.classList.remove('opacity-0', 'invisible');
+      if (networkInstance) {
+        networkInstance.destroy();
+        networkInstance = null;
+      }
+      return;
+    }
+
+    emptyState.classList.add('opacity-0', 'invisible');
+
+    const colorPalettes = [
+      { bg: '#ecfdf5', border: '#10b981', text: '#065f46' }, // 0: emerald
+      { bg: '#eff6ff', border: '#3b82f6', text: '#1e3a8a' }, // 1: blue
+      { bg: '#fefce8', border: '#eab308', text: '#713f12' }, // 2: yellow
+      { bg: '#fef2f2', border: '#ef4444', text: '#7f1d1d' }, // 3: red
+      { bg: '#faf5ff', border: '#a855f7', text: '#581c87' }, // 4: purple
+      { bg: '#fdf2f8', border: '#ec4899', text: '#831843' }, // 5: pink
+      { bg: '#f0fdfa', border: '#14b8a6', text: '#115e59' }, // 6: teal
+      { bg: '#fff7ed', border: '#f97316', text: '#7c2d12' }  // 7: orange
+    ];
+
+    const nodes = Array.from(nodeSet).map(name => {
+      let colorIdx = 0;
+      const lowerName = name.toLowerCase().trim();
+      if (entityColors[lowerName] !== undefined) {
+        colorIdx = entityColors[lowerName];
+      } else {
+        colorIdx = name.length % 8;
+      }
+
+      const palette = colorPalettes[colorIdx];
+
+      return {
+        id: name,
+        label: name,
+        shape: 'box',
+        color: {
+          background: palette.bg,
+          border: palette.border,
+          hover: { background: palette.bg, border: palette.border },
+          highlight: { background: palette.bg, border: palette.border }
+        },
+        borderWidth: 1.5,
+        font: { size: 12, color: palette.text, face: 'Outfit, Inter, sans-serif' },
+        margin: 10,
+        shadow: {
+          enabled: true,
+          color: 'rgba(28,28,28,0.06)',
+          size: 6,
+          x: 0,
+          y: 3
+        }
+      };
+    });
+
+    const container = document.getElementById('networkCanvas');
+    const data = {
+      nodes: new vis.DataSet(nodes),
+      edges: new vis.DataSet(edges)
+    };
+
+    const options = {
+      physics: {
+        stabilization: true,
+        barnesHut: {
+          gravitationalConstant: -2000,
+          centralGravity: 0.3,
+          springLength: 120,
+          springConstant: 0.04
+        }
+      },
+      interaction: {
+        hover: true
+      }
+    };
+
+    if (networkInstance) {
+      networkInstance.destroy();
+    }
+    networkInstance = new vis.Network(container, data, options);
+  }
+
+  // 6. Full Width Knowledge Graph Modal Logic
+  let modalNetworkInstance = null;
+
+  function openGraphModal() {
+    const modal = document.getElementById('graphModal');
+    if (!modal) return;
+
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+
+    // Give browser a moment to render modal dimensions
+    setTimeout(() => {
+      drawModalGraph();
+    }, 50);
+  }
+
+  function closeGraphModal() {
+    const modal = document.getElementById('graphModal');
+    if (!modal) return;
+
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+
+    if (modalNetworkInstance) {
+      modalNetworkInstance.destroy();
+      modalNetworkInstance = null;
+    }
+  }
+
+  function drawModalGraph() {
+    const rows = document.querySelectorAll('#relationsTableBody tr');
+    const edges = [];
+    const nodeSet = new Set();
+
+    rows.forEach(row => {
+      if (row.id === 'noRelationsRow') return;
+      const cols = row.querySelectorAll('td');
+      if (cols.length < 3) return;
+
+      const subject = cols[0].textContent.trim();
+      const predicate = cols[1].textContent.trim();
+      const object = cols[2].textContent.trim();
+
+      nodeSet.add(subject);
+      nodeSet.add(object);
+
+      edges.push({
+        from: subject,
+        to: object,
+        label: predicate,
+        arrows: 'to',
+        font: { align: 'horizontal', size: 10, color: '#4b5563', background: '#f9fafb' },
+        color: { color: '#9ca3af', hover: '#4b5563', highlight: '#374151' }
+      });
+    });
+
+    const container = document.getElementById('modalNetworkCanvas');
+    if (!container) return;
+
+    const colorPalettes = [
+      { bg: '#ecfdf5', border: '#10b981', text: '#065f46' }, // 0: emerald
+      { bg: '#eff6ff', border: '#3b82f6', text: '#1e3a8a' }, // 1: blue
+      { bg: '#fefce8', border: '#eab308', text: '#713f12' }, // 2: yellow
+      { bg: '#fef2f2', border: '#ef4444', text: '#7f1d1d' }, // 3: red
+      { bg: '#faf5ff', border: '#a855f7', text: '#581c87' }, // 4: purple
+      { bg: '#fdf2f8', border: '#ec4899', text: '#831843' }, // 5: pink
+      { bg: '#f0fdfa', border: '#14b8a6', text: '#115e59' }, // 6: teal
+      { bg: '#fff7ed', border: '#f97316', text: '#7c2d12' }  // 7: orange
+    ];
+
+    const nodes = Array.from(nodeSet).map(name => {
+      const lowerName = name.toLowerCase().trim();
+      const paletteIdx = entityColors[lowerName] !== undefined ? entityColors[lowerName] : 0;
+      const palette = colorPalettes[paletteIdx];
+
+      return {
+        id: name,
+        label: name,
+        shape: 'box',
+        color: {
+          background: palette.bg,
+          border: palette.border,
+          hover: { background: palette.bg, border: palette.border },
+          highlight: { background: palette.bg, border: palette.border }
+        },
+        borderWidth: 1.5,
+        font: { size: 13, color: palette.text, face: 'Outfit, Inter, sans-serif' },
+        margin: 12,
+        shadow: {
+          enabled: true,
+          color: 'rgba(28,28,28,0.06)',
+          size: 6,
+          x: 0,
+          y: 3
+        }
+      };
+    });
+
+    const data = {
+      nodes: new vis.DataSet(nodes),
+      edges: new vis.DataSet(edges)
+    };
+
+    const options = {
+      physics: {
+        stabilization: true,
+        barnesHut: {
+          gravitationalConstant: -3000,
+          centralGravity: 0.2,
+          springLength: 160,
+          springConstant: 0.04
+        }
+      },
+      interaction: {
+        hover: true
+      }
+    };
+
+    if (modalNetworkInstance) {
+      modalNetworkInstance.destroy();
+    }
+    modalNetworkInstance = new vis.Network(container, data, options);
+  }
+
+  // Zoom & Center View Helpers
+  function zoomGraph(factor) {
+    if (!networkInstance) return;
+    const currentScale = networkInstance.getScale();
+    networkInstance.moveTo({
+      scale: currentScale * factor,
+      animation: { duration: 250, easingFunction: 'easeInOutQuad' }
+    });
+  }
+
+  function resetGraphView() {
+    if (!networkInstance) return;
+    networkInstance.fit({
+      animation: { duration: 300, easingFunction: 'easeInOutQuad' }
+    });
+  }
+
+  function zoomModalGraph(factor) {
+    if (!modalNetworkInstance) return;
+    const currentScale = modalNetworkInstance.getScale();
+    modalNetworkInstance.moveTo({
+      scale: currentScale * factor,
+      animation: { duration: 250, easingFunction: 'easeInOutQuad' }
+    });
+  }
+
+  function resetModalGraphView() {
+    if (!modalNetworkInstance) return;
+    modalNetworkInstance.fit({
+      animation: { duration: 300, easingFunction: 'easeInOutQuad' }
+    });
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      closeGraphModal();
+    }
+  });
+
+  // 8. PRAI Framework {P, R, A, I} Extraction Logic
+  let initialPraiData = {{ doc.prai | tojson if doc.prai is defined and doc.prai else '{}' }};
+
+  function highlightPraiComponents(sentenceText, item, praiObj) {
+    if (!sentenceText) return '';
+    const text = String(sentenceText);
+    if (!text.trim()) return '';
+    
+    const gliner = (praiObj && praiObj.gliner) ? praiObj.gliner : {};
+    const ai = (praiObj && praiObj.ai) ? praiObj.ai : {};
+
+    function collectCategoryPhrases(key, itemVal) {
+      const set = new Set();
+      if (itemVal && typeof itemVal === 'string' && itemVal.trim()) {
+        itemVal.split(/[|,]/).forEach(p => { if (p.trim()) set.add(p.trim()); });
+      }
+      (gliner[key] || []).forEach(it => {
+        const txt = typeof it === 'object' ? it.text : it;
+        if (txt && txt.trim()) set.add(txt.trim());
+      });
+      (ai[key] || []).forEach(it => {
+        const txt = typeof it === 'object' ? it.text : it;
+        if (txt && txt.trim()) set.add(txt.trim());
+      });
+      return Array.from(set);
+    }
+
+    const catConfigs = [
+      { key: "Problem", bg: 'inline-block my-1 px-2 py-0.5 rounded-md font-bold bg-red-100 text-red-800 border border-red-300 shadow-2xs', val: item ? item.problem : '' },
+      { key: "Practice", bg: 'inline-block my-1 px-2 py-0.5 rounded-md font-bold bg-indigo-100 text-indigo-800 border border-indigo-300 shadow-2xs', val: item ? item.practice : '' },
+      { key: "Actor", bg: 'inline-block my-1 px-2 py-0.5 rounded-md font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 shadow-2xs', val: item ? item.actor : '' },
+      { key: "Impact", bg: 'inline-block my-1 px-2 py-0.5 rounded-md font-bold bg-purple-100 text-purple-800 border border-purple-300 shadow-2xs', val: item ? item.impact : '' }
+    ];
+
+    const targets = [];
+    catConfigs.forEach(cfg => {
+      const phrases = collectCategoryPhrases(cfg.key, cfg.val);
+      phrases.forEach(phrase => {
+        if (phrase && phrase.trim().length >= 2) {
+          targets.push({ phrase: phrase.trim(), bg: cfg.bg, key: cfg.key });
+        }
+      });
+    });
+
+    // Sort by phrase length descending to prioritize longer phrases
+    targets.sort((a, b) => b.phrase.length - a.phrase.length);
+
+    // Find non-overlapping match intervals in plain text
+    const lowerText = text.toLowerCase();
+    const intervals = [];
+
+    targets.forEach(t => {
+      const phraseLower = t.phrase.toLowerCase();
+      let pos = 0;
+      while ((pos = lowerText.indexOf(phraseLower, pos)) !== -1) {
+        const start = pos;
+        const end = pos + phraseLower.length;
+        pos += 1;
+
+        // Skip if overlaps with any existing interval
+        const overlaps = intervals.some(inv => !(end <= inv.start || start >= inv.end));
+        if (!overlaps) {
+          intervals.push({ start, end, bg: t.bg });
+        }
+      }
+    });
+
+    // Sort intervals by start index ascending
+    intervals.sort((a, b) => a.start - b.start);
+
+    // Build HTML by slicing plain text
+    let resultHtml = '';
+    let lastIdx = 0;
+
+    intervals.forEach(inv => {
+      if (inv.start > lastIdx) {
+        resultHtml += escapeHtml(text.slice(lastIdx, inv.start));
+      }
+      const matchedText = text.slice(inv.start, inv.end);
+      resultHtml += `<mark class="${inv.bg}">${escapeHtml(matchedText)}</mark>`;
+      lastIdx = inv.end;
+    });
+
+    if (lastIdx < text.length) {
+      resultHtml += escapeHtml(text.slice(lastIdx));
+    }
+
+    return resultHtml;
+  }
+
+  function renderPraiData(praiObj) {
+    if (!praiObj) praiObj = {};
+    const gliner = praiObj.gliner || {};
+    const ai = praiObj.ai || {};
+
+    const categories = [
+      { key: "Problem", listId: "listP", countId: "countP" },
+      { key: "Practice", listId: "listR", countId: "countR" },
+      { key: "Actor", listId: "listA", countId: "countA" },
+      { key: "Impact", listId: "listI", countId: "countI" }
+    ];
+
+    categories.forEach(cat => {
+      const container = document.getElementById(cat.listId);
+      const countEl = document.getElementById(cat.countId);
+      if (!container || !countEl) return;
+
+      const glinerItems = gliner[cat.key] || [];
+      const aiItems = ai[cat.key] || [];
+
+      const combined = [];
+      const seen = new Set();
+
+      glinerItems.forEach(item => {
+        const txt = typeof item === 'object' ? item.text : item;
+        const conf = typeof item === 'object' ? item.confidence : null;
+        if (txt && !seen.has(txt.toLowerCase())) {
+          seen.add(txt.toLowerCase());
+          combined.push({ text: txt, conf: conf, source: 'GLiNER2' });
+        }
+      });
+
+      aiItems.forEach(item => {
+        const txt = typeof item === 'object' ? item.text : item;
+        if (txt && !seen.has(txt.toLowerCase())) {
+          seen.add(txt.toLowerCase());
+          combined.push({ text: txt, conf: null, source: 'AI' });
+        }
+      });
+
+      countEl.innerText = combined.length;
+
+      if (combined.length === 0) {
+        container.innerHTML = `<div class="text-center py-6 text-xs text-[#5f5f5d] italic">No ${cat.key}s extracted yet.</div>`;
+        return;
+      }
+
+      container.innerHTML = combined.map(item => {
+        const badgeColor = item.source === 'GLiNER2' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-indigo-50 text-indigo-700 border-indigo-200';
+        const confText = item.conf !== null ? `(${Math.round(item.conf * 100)}%)` : '';
+        return `
+          <div class="flex items-center justify-between p-2.5 bg-white border border-[#eceae4] rounded-lg shadow-2xs hover:border-emerald-300 transition-all">
+            <div class="flex items-center gap-2 overflow-hidden">
+              <span class="text-xs font-semibold text-[#1c1c1c] truncate">${escapeHtml(item.text)}</span>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              ${confText ? `<span class="text-[10px] text-[#5f5f5d] font-mono">${confText}</span>` : ''}
+              <span class="text-[9px] font-bold px-1.5 py-0.5 rounded border ${badgeColor}">${item.source}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    });
+
+    // Render PRAI Sentences if available
+    const sentencesContainer = document.getElementById('praiSentencesContainer');
+    if (sentencesContainer) {
+      const sentences = praiObj.sentences || [];
+      if (sentences.length === 0) {
+        sentencesContainer.innerHTML = `<div class="text-center py-6 text-xs text-[#5f5f5d] italic bg-white border border-[#eceae4] rounded-xl p-4">No PRAI narrative sentences generated yet. Click <strong>"Synthesize Sentences (AI)"</strong> to construct structured narratives.</div>`;
+      } else {
+        sentencesContainer.innerHTML = sentences.map((item, idx) => {
+          const stx = item.sentence || '';
+          const highlightedSentence = highlightPraiComponents(stx, item, praiObj);
+          const actor = item.actor ? `<span class="px-2 py-0.5 bg-emerald-50 text-emerald-700 font-semibold border border-emerald-200 rounded text-[11px]">Actor: ${escapeHtml(item.actor)}</span>` : '';
+          const problem = item.problem ? `<span class="px-2 py-0.5 bg-red-50 text-red-700 font-semibold border border-red-200 rounded text-[11px]">Problem: ${escapeHtml(item.problem)}</span>` : '';
+          const practice = item.practice ? `<span class="px-2 py-0.5 bg-indigo-50 text-indigo-700 font-semibold border border-indigo-200 rounded text-[11px]">Practice: ${escapeHtml(item.practice)}</span>` : '';
+          const impact = item.impact ? `<span class="px-2 py-0.5 bg-purple-50 text-purple-700 font-semibold border border-purple-200 rounded text-[11px]">Impact: ${escapeHtml(item.impact)}</span>` : '';
+
+          return `
+            <div class="bg-white border border-[#eceae4] rounded-xl p-4 shadow-2xs hover:border-emerald-300 transition-all space-y-2.5">
+              <div class="flex items-start gap-2">
+                <span class="w-5 h-5 flex items-center justify-center font-bold text-[10px] bg-emerald-100 text-emerald-800 rounded-full shrink-0 mt-0.5">${idx + 1}</span>
+                <p class="text-xs font-medium text-[#1c1c1c] leading-[2.5]">${highlightedSentence}</p>
+              </div>
+              ${(actor || problem || practice || impact) ? `
+                <div class="flex flex-wrap items-center gap-1.5 pt-1.5 pl-7 border-t border-[#eceae4]/50">
+                  ${actor} ${problem} ${practice} ${impact}
+                </div>
+              ` : ''}
+            </div>
+          `;
+        }).join('');
+      }
+    }
+  }
+
+  async function extractPraiGliner(btn) {
+    if (!btn) btn = document.getElementById('extractPraiGlinerBtn');
+    const originalText = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = `<svg class="animate-spin w-3.5 h-3.5" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg> Running...`;
+
+    try {
+      const res = await fetch(`/spaces/${docId}/prai/extract-gliner`, { method: 'POST' });
+      const data = await res.json();
+      if (data.success) {
+        initialPraiData.gliner = data.prai_gliner;
+        renderPraiData(initialPraiData);
+      } else {
+        alert(data.error || 'GLiNER2 extraction failed.');
+      }
+    } catch (err) {
+      alert('Error extracting PRAI items with GLiNER2.');
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = originalText;
+    }
+  }
+
+  async function extractPraiAi(btn) {
+    if (!btn) btn = document.getElementById('extractPraiAiBtn');
+    const originalText = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = `<svg class="animate-spin w-3.5 h-3.5" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg> AI Extracting...`;
+
+    try {
+      const res = await fetch(`/spaces/${docId}/prai/extract-ai`, { method: 'POST' });
+      const data = await res.json();
+      if (data.success) {
+        initialPraiData.ai = data.prai_ai;
+        renderPraiData(initialPraiData);
+      } else {
+        alert(data.error || 'AI extraction failed.');
+      }
+    } catch (err) {
+      alert('Error extracting PRAI items with AI.');
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = originalText;
+    }
+  }
+
+  async function clearPraiExtractions(btn) {
+    if (!confirm('Are you sure you want to clear all PRAI extractions for this document?')) return;
+    try {
+      const res = await fetch(`/spaces/${docId}/prai/clear`, { method: 'POST' });
+      const data = await res.json();
+      if (data.success) {
+        initialPraiData = {};
+        renderPraiData(initialPraiData);
+      } else {
+        alert(data.error || 'Failed to clear PRAI extractions.');
+      }
+    } catch (err) {
+      alert('Error clearing PRAI extractions.');
+    }
+  }
+
+  async function synthesizePraiSentences(btn) {
+    if (!btn) btn = document.getElementById('synthesizePraiSentencesBtn');
+    const originalText = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = `<svg class="animate-spin w-3.5 h-3.5" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg> Synthesizing...`;
+
+    try {
+      const res = await fetch(`/spaces/${docId}/prai/synthesize-sentences`, { method: 'POST' });
+      const data = await res.json();
+      if (data.success) {
+        initialPraiData.sentences = data.sentences;
+        renderPraiData(initialPraiData);
+      } else {
+        alert(data.error || 'Failed to synthesize PRAI sentences.');
+      }
+    } catch (err) {
+      alert('Error synthesizing PRAI narrative sentences.');
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = originalText;
+    }
+  }
+</script>
+
+<!-- Full Width Knowledge Graph Modal -->
+<div id="graphModal"
+  class="fixed inset-0 z-[9999] hidden flex-col bg-[#fcfbf9]/95 backdrop-blur-md transition-all duration-200">
+  <!-- Modal Header -->
+  <div class="flex items-center justify-between px-6 py-4 border-b border-[#eceae4] bg-white/90 shadow-sm shrink-0">
+    <div class="flex items-center gap-3">
+      <div class="p-2 bg-emerald-50 border border-emerald-100 rounded-lg text-emerald-600">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 3 21 3 21 9"></polyline>
+          <polyline points="9 21 3 21 3 15"></polyline>
+          <line x1="21" y1="3" x2="14" y2="10"></line>
+          <line x1="3" y1="21" x2="10" y2="14"></line>
+        </svg>
+      </div>
+      <div>
+        <h2 class="text-base font-bold text-[#1c1c1c]">Knowledge Graph Full View</h2>
+        <p class="text-xs text-[#5f5f5d]">{{ doc.title }}</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-3">
+      <!-- Zoom & Center Controls -->
+      <div class="flex items-center gap-1 bg-white border border-[#eceae4] p-1 rounded-xl shadow-sm">
+        <button type="button" onclick="zoomModalGraph(1.2)"
+          class="p-1.5 hover:bg-emerald-50 hover:text-emerald-600 rounded-lg text-[#1c1c1c] transition-colors cursor-pointer"
+          title="Zoom In (+)">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+          </svg>
+        </button>
+        <button type="button" onclick="zoomModalGraph(0.8)"
+          class="p-1.5 hover:bg-emerald-50 hover:text-emerald-600 rounded-lg text-[#1c1c1c] transition-colors cursor-pointer"
+          title="Zoom Out (-)">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4" />
+          </svg>
+        </button>
+        <button type="button" onclick="resetModalGraphView()"
+          class="p-1.5 hover:bg-emerald-50 hover:text-emerald-600 rounded-lg text-[#1c1c1c] transition-colors cursor-pointer"
+          title="Center & Fit View">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+        </button>
+      </div>
+
+      <button type="button" onclick="closeGraphModal()"
+        class="px-3.5 py-1.5 bg-white border border-[#eceae4] hover:border-red-300 hover:bg-red-50 hover:text-red-600 text-xs font-semibold rounded-lg shadow-sm transition-all duration-150 flex items-center gap-1.5 text-[#1c1c1c] cursor-pointer">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+        Close (ESC)
+      </button>
+    </div>
+  </div>
+
+  <!-- Modal Body / Fullscreen Graph Canvas -->
+  <div class="flex-1 w-full relative p-4 bg-[#fcfbf9] overflow-hidden">
+    <div id="modalNetworkCanvas" class="w-full h-full border border-[#eceae4] rounded-xl bg-white shadow-inner"></div>
+  </div>
+</div>
+
+<script>
+  // ---------------- AgriSignal: Adoption & Evidence / PRAI-A ----------------
+  const savedSignals = {{ (doc.signals or none) | tojson }};
+  const savedGrounding = {{ ((doc.prai or {}).get('grounding')) | tojson }};
+  const sbadge = (style, text) => `<span class="sbadge sb-${escapeHtml(style)}">${escapeHtml(text)}</span>`;
+
+  function renderSignals(d) {
+    const box = document.getElementById('signalsContainer');
+    const st = Object.entries((d.summary || {}).by_stage || {}).map(([k, v]) => sbadge('slate', k + ': ' + v)).join(' ');
+    document.getElementById('signalsSummary').innerHTML = `<div class="flex flex-wrap gap-2 items-center">${st}
+      ${d.summary && d.summary.document_verify ? sbadge('emerald', 'Document VERIFY') : sbadge('slate', 'No VERIFY practice')}</div>`;
+    if (!d.candidates || !d.candidates.length) {
+      box.innerHTML = '<div class="text-xs text-[#5f5f5d] bg-white border border-[#eceae4] rounded-xl p-4">No practice candidates found in this document.</div>';
+      return;
+    }
+    box.innerHTML = d.candidates.map(c => `<div class="p-3.5 bg-white border border-[#eceae4] rounded-xl">
+      <div class="flex flex-wrap items-center gap-2 mb-1.5"><strong class="text-sm">${escapeHtml(c.practice)}</strong>
+        ${sbadge(c.stage_style, c.adoption_stage)} ${c.verify ? sbadge('emerald', 'VERIFY') : ''}
+        <span class="text-[10px] text-[#5f5f5d]">L${c.signal_level} ${escapeHtml(c.signal_level_name)} · evidence ${c.evidence_tier}${c.evidence_span ? ' (' + escapeHtml(c.evidence_span) + ')' : ''} · ${escapeHtml(c.practice_source)}</span></div>
+      <p class="text-xs leading-6">${c.marked_html}</p></div>`).join('');
+  }
+  async function runSignals(btn) {
+    const old = btn.innerHTML; btn.disabled = true; btn.innerHTML = 'Analyzing…';
+    try {
+      const r = await fetch(`/spaces/${docId}/signals/analyze`, {method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({use_ner: document.getElementById('sigUseNer').checked, use_prai: document.getElementById('sigUsePrai').checked})});
+      const d = await r.json();
+      if (!d.success) { document.getElementById('signalsContainer').innerHTML = `<div class="p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs">${escapeHtml(d.error)}</div>`; return; }
+      renderSignals(d);
+    } finally { btn.disabled = false; btn.innerHTML = old; }
+  }
+  function renderGrounding(d) {
+    const box = document.getElementById('groundingContainer'); const s = d.summary || {};
+    const head = `<div class="flex flex-wrap gap-2 mb-3">${sbadge('slate', s.practices + ' practices')} ${sbadge('emerald', s.verified + ' verified')}
+      ${sbadge('amber', s.planned_or_recommended + ' planned/recommended')} ${sbadge('red', s.negated + ' negated')} ${sbadge('rose', s.not_in_text + ' not in text')}</div>`;
+    box.innerHTML = head + '<div class="overflow-x-auto"><table class="w-full text-left text-xs bg-white border border-[#eceae4] rounded-xl"><thead><tr class="text-[10px] uppercase text-[#5f5f5d]">' +
+      '<th class="p-2">Practice</th><th class="p-2">Extracted by</th><th class="p-2">Adoption</th><th class="p-2">Evidence</th><th class="p-2">Where</th></tr></thead><tbody>' +
+      (d.practices || []).map(p => `<tr class="border-t border-[#f1efe9] align-top"><td class="p-2 font-semibold">${escapeHtml(p.practice)}</td>
+        <td class="p-2">${escapeHtml(p.extracted_by)}</td><td class="p-2">${sbadge(p.stage_style, p.adoption_stage)} ${p.verify ? sbadge('emerald', 'VERIFY') : ''}</td>
+        <td class="p-2">${p.evidence_tier ?? 0}${p.evidence_span ? '<div class="text-[10px] text-[#5f5f5d]">' + escapeHtml(p.evidence_span) + '</div>' : ''}</td>
+        <td class="p-2 leading-5">${p.marked_html || ('<span class="text-[#5f5f5d] italic">' + escapeHtml(p.note) + '</span>')}</td></tr>`).join('') + '</tbody></table></div>';
+  }
+  async function groundPrai(btn) {
+    const old = btn.innerHTML; btn.disabled = true; btn.innerHTML = 'Grounding…';
+    try {
+      const d = await (await fetch(`/spaces/${docId}/prai/ground`, {method: 'POST'})).json();
+      if (!d.success) { document.getElementById('groundingContainer').innerHTML = `<div class="p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs">${escapeHtml(d.error)}</div>`; return; }
+      renderGrounding(d);
+    } finally { btn.disabled = false; btn.innerHTML = old; }
+  }
+  if (savedSignals) renderSignals(savedSignals);
+  if (savedGrounding) renderGrounding(savedGrounding);
+</script>
+{% endblock %}

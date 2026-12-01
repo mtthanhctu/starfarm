@@ -1,0 +1,9 @@
+corpus,comparison,mean,ci_low,ci_high
+VAAS-test,R1+open - R1,0.295,0.257,0.332
+VAAS-test,R0+open - R0,0.346,0.307,0.383
+VAAS-test,R0+open - R1,0.293,0.253,0.33
+VAAS-test,R1+open - R0+open,0.003,-0.001,0.006
+Battambang,R1+open - R1,-0.011,-0.034,0.013
+Battambang,R0+open - R0,0.752,0.711,0.791
+Battambang,R0+open - R1,-0.048,-0.08,-0.017
+Battambang,R1+open - R0+open,0.037,0.024,0.052

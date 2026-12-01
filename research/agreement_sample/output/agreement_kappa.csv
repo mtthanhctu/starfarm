@@ -1,0 +1,15 @@
+corpus,pair,subset,n,observed,kappa
+Battambang,file_label vs auto_blind,Set A,29,0.931,0.859
+Battambang,file_label vs auto_blind,All,100,0.83,0.66
+Battambang,file_label vs auto_codebook,Set A,29,1.0,1.0
+Battambang,file_label vs auto_codebook,All,100,0.96,0.92
+Battambang,auto_blind vs auto_codebook,Set A,29,0.931,0.859
+Battambang,auto_blind vs auto_codebook,All,100,0.87,0.733
+VAAS,file_label vs auto_blind,Set A,17,0.882,0.761
+VAAS,file_label vs auto_blind,All,53,0.887,0.774
+VAAS,file_label vs auto_codebook,Set A,17,0.941,0.881
+VAAS,file_label vs auto_codebook,All,53,0.925,0.849
+VAAS,auto_blind vs auto_codebook,Set A,17,0.941,0.876
+VAAS,auto_blind vs auto_codebook,All,53,0.962,0.924
+YouTube,auto_screen vs auto_rules,Set A,50,0.68,-0.039
+YouTube,auto_screen vs auto_rules,All,150,0.693,0.004

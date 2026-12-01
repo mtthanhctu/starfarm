@@ -1,0 +1,17 @@
+{
+  "tfidf": {
+    "shap": {
+      "package": "shap 0.54.1",
+      "sentences": 20,
+      "max_abs_diff": 2.498001805406602e-16,
+      "mean_abs_diff": 7.177686537471111e-17
+    },
+    "lime": {
+      "package": "lime 0.2",
+      "sentences": 20,
+      "samples": 2000,
+      "mean_spearman": 0.9806709956709956,
+      "min_spearman": 0.8499999999999999
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "python": "3.12.3",
+  "machine": "x86_64",
+  "cpu_count": 1,
+  "processor": "x86_64",
+  "units": 996,
+  "positives": 504,
+  "interviews": 62,
+  "folds": 5,
+  "models": [
+    {
+      "model": "models/bge-small-en-v1.5",
+      "backend": "local transformer \u00b7 bge-small-en-v1.5 (onnx: model_quantized.onnx, cls pooling)",
+      "dim": 384,
+      "load_seconds": 3.36,
+      "encode_seconds": 17.31,
+      "ms_per_unit_encode": 17.38
+    },
+    {
+      "model": "models/all-MiniLM-L6-v2",
+      "backend": "local transformer \u00b7 all-MiniLM-L6-v2 (numpy: model.safetensors, mean pooling)",
+      "dim": 384,
+      "load_seconds": 7.01,
+      "encode_seconds": 40.85,
+      "ms_per_unit_encode": 41.02
+    }
+  ]
+}

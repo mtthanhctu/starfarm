@@ -1,0 +1,71 @@
+﻿id,label_note,units,positives,precision,recall,f1,accuracy
+B0,"A focal practice was used or tested, although its initial adoption date may not be stated",380,380,1.0,1.0,1.0,1.0
+B0,"A wish, plan, or hypothetical practice without observed implementation",60,0,0.0,0.0,0.0,0.0
+B0,Evidence of an observed practice and a change or innovation cue,62,62,1.0,1.0,1.0,1.0
+B0,No agricultural practice in this passage,2,0,0.0,0.0,0.0,0.0
+B0,No evidence of an implemented innovation in this passage,375,0,0.0,0.0,0.0,0.0
+B0,Reviewed passage,109,62,0.569,1.0,0.725,0.569
+B0,"Source color suggests a candidate, but implementation is not evidenced in this passage",8,0,0.0,0.0,0.0,0.0
+R0,"A focal practice was used or tested, although its initial adoption date may not be stated",380,380,1.0,0.008,0.016,0.008
+R0,"A wish, plan, or hypothetical practice without observed implementation",60,0,0.0,0.0,0.0,1.0
+R0,Evidence of an observed practice and a change or innovation cue,62,62,1.0,0.048,0.092,0.048
+R0,No agricultural practice in this passage,2,0,0.0,0.0,0.0,1.0
+R0,No evidence of an implemented innovation in this passage,375,0,0.0,0.0,0.0,1.0
+R0,Reviewed passage,109,62,1.0,0.032,0.062,0.45
+R0,"Source color suggests a candidate, but implementation is not evidenced in this passage",8,0,0.0,0.0,0.0,1.0
+R1,"A focal practice was used or tested, although its initial adoption date may not be stated",380,380,1.0,0.937,0.967,0.937
+R1,"A wish, plan, or hypothetical practice without observed implementation",60,0,0.0,0.0,0.0,1.0
+R1,Evidence of an observed practice and a change or innovation cue,62,62,1.0,0.29,0.45,0.29
+R1,No agricultural practice in this passage,2,0,0.0,0.0,0.0,1.0
+R1,No evidence of an implemented innovation in this passage,375,0,0.0,0.0,0.0,0.912
+R1,Reviewed passage,109,62,0.733,0.177,0.286,0.495
+R1,"Source color suggests a candidate, but implementation is not evidenced in this passage",8,0,0.0,0.0,0.0,1.0
+S0,"A focal practice was used or tested, although its initial adoption date may not be stated",380,380,1.0,0.937,0.967,0.937
+S0,"A wish, plan, or hypothetical practice without observed implementation",60,0,0.0,0.0,0.0,0.983
+S0,Evidence of an observed practice and a change or innovation cue,62,62,1.0,0.161,0.278,0.161
+S0,No agricultural practice in this passage,2,0,0.0,0.0,0.0,1.0
+S0,No evidence of an implemented innovation in this passage,375,0,0.0,0.0,0.0,0.864
+S0,Reviewed passage,109,62,0.6,0.194,0.293,0.468
+S0,"Source color suggests a candidate, but implementation is not evidenced in this passage",8,0,0.0,0.0,0.0,1.0
+Z1,"A focal practice was used or tested, although its initial adoption date may not be stated",380,380,1.0,0.997,0.999,0.997
+Z1,"A wish, plan, or hypothetical practice without observed implementation",60,0,0.0,0.0,0.0,0.15
+Z1,Evidence of an observed practice and a change or innovation cue,62,62,1.0,1.0,1.0,1.0
+Z1,No agricultural practice in this passage,2,0,0.0,0.0,0.0,0.0
+Z1,No evidence of an implemented innovation in this passage,375,0,0.0,0.0,0.0,0.035
+Z1,Reviewed passage,109,62,0.602,0.952,0.738,0.615
+Z1,"Source color suggests a candidate, but implementation is not evidenced in this passage",8,0,0.0,0.0,0.0,0.125
+S1,"A focal practice was used or tested, although its initial adoption date may not be stated",380,380,1.0,0.955,0.977,0.955
+S1,"A wish, plan, or hypothetical practice without observed implementation",60,0,0.0,0.0,0.0,0.917
+S1,Evidence of an observed practice and a change or innovation cue,62,62,1.0,0.532,0.695,0.532
+S1,No agricultural practice in this passage,2,0,0.0,0.0,0.0,0.5
+S1,No evidence of an implemented innovation in this passage,375,0,0.0,0.0,0.0,0.813
+S1,Reviewed passage,109,62,0.65,0.419,0.51,0.541
+S1,"Source color suggests a candidate, but implementation is not evidenced in this passage",8,0,0.0,0.0,0.0,0.75
+H1,"A focal practice was used or tested, although its initial adoption date may not be stated",380,380,1.0,0.958,0.978,0.958
+H1,"A wish, plan, or hypothetical practice without observed implementation",60,0,0.0,0.0,0.0,0.95
+H1,Evidence of an observed practice and a change or innovation cue,62,62,1.0,0.565,0.722,0.565
+H1,No agricultural practice in this passage,2,0,0.0,0.0,0.0,0.5
+H1,No evidence of an implemented innovation in this passage,375,0,0.0,0.0,0.0,0.837
+H1,Reviewed passage,109,62,0.69,0.468,0.558,0.578
+H1,"Source color suggests a candidate, but implementation is not evidenced in this passage",8,0,0.0,0.0,0.0,0.5
+Z2,"A focal practice was used or tested, although its initial adoption date may not be stated",380,380,1.0,0.995,0.997,0.995
+Z2,"A wish, plan, or hypothetical practice without observed implementation",60,0,0.0,0.0,0.0,0.15
+Z2,Evidence of an observed practice and a change or innovation cue,62,62,1.0,0.952,0.975,0.952
+Z2,No agricultural practice in this passage,2,0,0.0,0.0,0.0,0.0
+Z2,No evidence of an implemented innovation in this passage,375,0,0.0,0.0,0.0,0.083
+Z2,Reviewed passage,109,62,0.619,0.968,0.755,0.642
+Z2,"Source color suggests a candidate, but implementation is not evidenced in this passage",8,0,0.0,0.0,0.0,0.125
+S2,"A focal practice was used or tested, although its initial adoption date may not be stated",380,380,1.0,0.929,0.963,0.929
+S2,"A wish, plan, or hypothetical practice without observed implementation",60,0,0.0,0.0,0.0,0.883
+S2,Evidence of an observed practice and a change or innovation cue,62,62,1.0,0.597,0.747,0.597
+S2,No agricultural practice in this passage,2,0,0.0,0.0,0.0,1.0
+S2,No evidence of an implemented innovation in this passage,375,0,0.0,0.0,0.0,0.832
+S2,Reviewed passage,109,62,0.6,0.339,0.433,0.495
+S2,"Source color suggests a candidate, but implementation is not evidenced in this passage",8,0,0.0,0.0,0.0,0.5
+H2,"A focal practice was used or tested, although its initial adoption date may not be stated",380,380,1.0,0.942,0.97,0.942
+H2,"A wish, plan, or hypothetical practice without observed implementation",60,0,0.0,0.0,0.0,0.917
+H2,Evidence of an observed practice and a change or innovation cue,62,62,1.0,0.645,0.784,0.645
+H2,No agricultural practice in this passage,2,0,0.0,0.0,0.0,1.0
+H2,No evidence of an implemented innovation in this passage,375,0,0.0,0.0,0.0,0.827
+H2,Reviewed passage,109,62,0.649,0.387,0.485,0.532
+H2,"Source color suggests a candidate, but implementation is not evidenced in this passage",8,0,0.0,0.0,0.0,0.5

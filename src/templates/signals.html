@@ -1,0 +1,777 @@
+{% extends "base.html" %}
+
+{% block title %}Innovation Signals | Starfarm{% endblock %}
+
+{% block extra_styles %}
+  .sig-mark { background: #fde68a; color: #1c1c1c; padding: 0 2px; border-radius: 3px; font-weight: 600; }
+  .sig-tab-active { border-color: #10b981 !important; color: #059669 !important; }
+  .badge { display:inline-flex; align-items:center; gap:4px; font-size:10px; font-weight:700; text-transform:uppercase;
+           letter-spacing:.05em; padding:2px 8px; border-radius:9999px; border:1px solid; white-space:nowrap; }
+  .b-red { background:#fef2f2; color:#b91c1c; border-color:#fecaca; }
+  .b-rose { background:#fff1f2; color:#be123c; border-color:#fecdd3; }
+  .b-slate { background:#f8fafc; color:#475569; border-color:#e2e8f0; }
+  .b-amber { background:#fffbeb; color:#b45309; border-color:#fde68a; }
+  .b-sky { background:#f0f9ff; color:#0369a1; border-color:#bae6fd; }
+  .b-emerald { background:#ecfdf5; color:#047857; border-color:#a7f3d0; }
+  .b-teal { background:#f0fdfa; color:#0f766e; border-color:#99f6e4; }
+  .sig-table th { font-size:10px; text-transform:uppercase; letter-spacing:.06em; color:#5f5f5d; font-weight:700;
+                  text-align:left; padding:8px 10px; border-bottom:1px solid #eceae4; background:#fbfaf7; position:sticky; top:0; }
+  .sig-table td { font-size:12px; padding:8px 10px; border-bottom:1px solid #f1efe9; vertical-align:top; }
+{% endblock %}
+
+{% block content %}
+<main class="max-w-[1440px] mx-auto px-6 lg:px-12 w-full flex-grow flex flex-col pt-8 mb-16">
+  <div class="animate-fade-in mb-6 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-semibold tracking-tight mb-1">Innovation Signals</h1>
+      <p class="text-sm text-[#5f5f5d] max-w-3xl">
+        AgriSignal adds the missing <strong>Adoption</strong> axis to PRAI: for every practice it decides whether it was
+        <span class="badge b-emerald">implemented</span> <span class="badge b-sky">piloted</span>
+        <span class="badge b-amber">only planned / recommended</span> or <span class="badge b-red">negated</span>,
+        grades the evidence of its outcome, and ranks emerging practices across the corpus. Every decision is rule-based and readable.
+      </p>
+    </div>
+    <div class="text-[11px] text-[#5f5f5d] bg-[#fcfbf9] border border-[#eceae4] rounded-xl px-4 py-3 max-w-md">
+      <strong class="text-[#1c1c1c]">Space corpus:</strong> {{ n_space_docs }} document{{ '' if n_space_docs == 1 else 's' }}.
+      Results are descriptive signals, not proof of impact.
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="flex items-center gap-2 border-b border-[#eceae4] pb-px mb-6 overflow-x-auto">
+    <button class="sig-tab px-4 py-2 text-xs font-bold uppercase tracking-wider border-b-2 border-transparent text-[#5f5f5d] hover:text-[#1c1c1c] cursor-pointer" data-tab="text">Analyze text</button>
+    <button class="sig-tab px-4 py-2 text-xs font-bold uppercase tracking-wider border-b-2 border-transparent text-[#5f5f5d] hover:text-[#1c1c1c] cursor-pointer" data-tab="corpus">Spaces corpus &amp; Gold F1</button>
+    <button class="sig-tab px-4 py-2 text-xs font-bold uppercase tracking-wider border-b-2 border-transparent text-[#5f5f5d] hover:text-[#1c1c1c] cursor-pointer" data-tab="upload">Upload corpus</button>
+    <button class="sig-tab px-4 py-2 text-xs font-bold uppercase tracking-wider border-b-2 border-transparent text-[#5f5f5d] hover:text-[#1c1c1c] cursor-pointer" data-tab="explain">Explain (LIME / SHAP)</button>
+    <button class="sig-tab px-4 py-2 text-xs font-bold uppercase tracking-wider border-b-2 border-transparent text-[#5f5f5d] hover:text-[#1c1c1c] cursor-pointer" data-tab="method">Method</button>
+  </div>
+
+  <!-- ===================== TAB: TEXT ===================== -->
+  <section id="tab-text" class="sig-panel grid grid-cols-1 xl:grid-cols-[1fr_1.1fr] gap-6">
+    <div class="bg-[#fcfbf9] border border-[#eceae4] rounded-2xl p-6 shadow-[0_4px_24px_rgba(28,28,28,0.03)]">
+      <label class="text-xs font-semibold uppercase tracking-wider text-[#1c1c1c]/70" for="sigText">Text (Vietnamese or English)</label>
+      <textarea id="sigText" rows="11" class="mt-2 w-full p-4 text-sm leading-7 bg-white border border-[#eceae4] rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/30">In Soc Trang, the Tan Phu cooperative has adopted alternate wetting and drying on 120 hectares to cope with saltwater intrusion, using 21% less water than the previous season.
+The provincial agriculture department plans to introduce smart pheromone traps next season.
+Many households in Bac Lieu have not adopted biofloc shrimp farming because of the high investment cost.
+In Battambang, farmers have adopted drought-tolerant rice varieties on 120 hectares, cutting crop losses by 21% compared with the previous season.</textarea>
+      <div class="mt-4 flex flex-wrap items-end gap-3">
+        <div>
+          <label class="block text-[10px] font-bold uppercase tracking-wider text-[#5f5f5d] mb-1">Extra lexicon</label>
+          <select id="sigLexicon" class="text-xs border border-[#eceae4] rounded-lg px-2.5 py-2 bg-white">
+            <option value="">Bundled only</option>
+            {% for l in lexicons %}<option value="{{ l }}">{{ l }}</option>{% endfor %}
+          </select>
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold uppercase tracking-wider text-[#5f5f5d] mb-1">VERIFY gate</label>
+          <select id="sigGate" class="text-xs border border-[#eceae4] rounded-lg px-2.5 py-2 bg-white">
+            <option value="2" selected>Pilot or stronger</option>
+            <option value="3">Implemented or stronger</option>
+          </select>
+        </div>
+        <button id="sigAnalyzeBtn" class="ml-auto px-4 py-2 bg-[#1c1c1c] text-white text-xs font-semibold rounded-lg btn-inset cursor-pointer active:scale-95">Analyze signals</button>
+      </div>
+    </div>
+    <div class="bg-[#fcfbf9] border border-[#eceae4] rounded-2xl p-6 shadow-[0_4px_24px_rgba(28,28,28,0.03)]">
+      <h2 class="text-xs font-bold uppercase tracking-wider text-[#1c1c1c] mb-3">Candidates</h2>
+      <div id="sigTextSummary" class="mb-3"></div>
+      <div id="sigTextResults" class="space-y-3 text-xs text-[#5f5f5d]">Run an analysis to see each practice, its adoption stage and evidence.</div>
+    </div>
+  </section>
+
+  <!-- ===================== TAB: EXPLAIN ===================== -->
+  <section id="tab-explain" class="sig-panel hidden space-y-6">
+    <div class="grid grid-cols-1 xl:grid-cols-[1fr_1fr] gap-6">
+      <div class="bg-[#fcfbf9] border border-[#eceae4] rounded-2xl p-6 shadow-[0_4px_24px_rgba(28,28,28,0.03)]">
+        <div class="flex items-center justify-between gap-2">
+          <label class="text-xs font-semibold uppercase tracking-wider text-[#1c1c1c]/70" for="xText">Passage to explain (one paragraph, ≤ 150 distinct words)</label>
+          <button id="xFromAnalyze" type="button" class="text-[11px] underline text-[#5f5f5d] cursor-pointer">Use the Analyze text</button>
+        </div>
+        <textarea id="xText" rows="7" class="mt-2 w-full p-4 text-sm leading-7 bg-white border border-[#eceae4] rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/30">Last year we started to grow mung bean after rice, and the income increased. Next season we plan to try drip irrigation, but we do not have the money yet.</textarea>
+        <div class="mt-4 grid grid-cols-2 lg:grid-cols-3 gap-3">
+          <div class="col-span-2 lg:col-span-3">
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-[#5f5f5d] mb-1">Model to explain</label>
+            <select id="xModel" class="w-full text-xs border border-[#eceae4] rounded-lg px-2.5 py-2 bg-white">
+              {% for key, m in explain_models.items() %}
+              <option value="{{ key }}" {{ '' if m.available else 'disabled' }} {{ 'selected' if key == 'tfidf' else '' }}>{{ m.label }}{% if m.cv and m.cv.f1 %} · grouped-CV F1 {{ m.cv.f1 }}{% endif %}{% if not m.available %} · not available{% endif %}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-[#5f5f5d] mb-1">Method</label>
+            <select id="xMethods" class="w-full text-xs border border-[#eceae4] rounded-lg px-2.5 py-2 bg-white">
+              <option value="lime,shap" selected>LIME + SHAP (compare)</option>
+              <option value="lime">LIME only</option>
+              <option value="shap">SHAP only</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-[#5f5f5d] mb-1">Perturbations</label>
+            <select id="xSamples" class="w-full text-xs border border-[#eceae4] rounded-lg px-2.5 py-2 bg-white">
+              <option value="300">300 · fast</option>
+              <option value="600" selected>600 · default</option>
+              <option value="1500">1500 · stable</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-[#5f5f5d] mb-1">Lexicon (rules, H1)</label>
+            <select id="xLexicon" class="w-full text-xs border border-[#eceae4] rounded-lg px-2.5 py-2 bg-white">
+              <option value="">Bundled only</option>
+              {% for l in lexicons %}<option value="{{ l }}" {{ 'selected' if l == 'battambang' else '' }}>{{ l }}</option>{% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="mt-4 flex items-center gap-3">
+          <p id="xAbout" class="text-[11px] text-[#5f5f5d] flex-1"></p>
+          <button id="xBtn" class="px-4 py-2 bg-[#1c1c1c] text-white text-xs font-semibold rounded-lg btn-inset cursor-pointer active:scale-95">Explain</button>
+        </div>
+      </div>
+      <div class="bg-[#fcfbf9] border border-[#eceae4] rounded-2xl p-6 text-xs leading-6 text-[#3d3d3b]">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-[#1c1c1c] mb-2">How to read it</h2>
+        <ul class="list-disc pl-5 space-y-1">
+          <li>Both methods delete words from the passage and watch the model's score. A word in <span class="px-1 rounded" style="background:rgba(5,150,105,.35)">green</span> pushes the score towards <strong>positive</strong> (a practice was tried or implemented); <span class="px-1 rounded" style="background:rgba(225,29,72,.30)">red</span> pushes towards <strong>negative</strong>. Darker = stronger.</li>
+          <li><strong>LIME</strong> fits a small linear model around the passage. Its <em>local R²</em> says how well that surrogate imitates the model here: below about 0.5, read the weights with care.</li>
+          <li><strong>SHAP</strong> (Kernel SHAP) shares the score exactly: base value (empty passage) + all word values = model score. With ≤ 11 distinct words the values are the exact Shapley values.</li>
+          <li><strong>Faithfulness</strong> (ERASER): deleting the top-ranked words should lower the score more than deleting random words (<em>comprehensiveness</em> higher than random), and keeping only them should keep the score (<em>sufficiency</em> lower than random).</li>
+          <li>An explanation shows what the <em>model</em> relies on, not whether the label is right. The TF-IDF and H1 models were trained on English interviews only.</li>
+        </ul>
+      </div>
+    </div>
+    <div id="xOut"></div>
+    {% if explain_global %}
+    <details class="bg-[#fcfbf9] border border-[#eceae4] rounded-2xl p-6">
+      <summary class="text-xs font-bold uppercase tracking-wider cursor-pointer">What the TF-IDF model learned overall (global positive / negative terms)</summary>
+      <p class="text-[11px] text-[#5f5f5d] mt-3 mb-3">The model is linear, so its coefficients are an exact global explanation. Terms such as dates, past-tense
+        action verbs and variety names push towards positive; descriptions, wishes and plans push towards negative. Some terms are artefacts of the
+        Battambang interviews (pronouns, a variety name) and will not transfer to other corpora.</p>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-[11px]">
+        <div><div class="font-semibold text-emerald-800 mb-1">Towards positive</div>
+          {% for t, c in explain_global.positive %}<span class="inline-block m-0.5 px-1.5 py-0.5 rounded" style="background:rgba(5,150,105,{{ '%.2f' % (0.1 + 0.4 * c / explain_global.positive[0][1]) }})">{{ t }} <span class="text-[#5f5f5d]">+{{ '%.2f' % c }}</span></span>{% endfor %}</div>
+        <div><div class="font-semibold text-rose-800 mb-1">Towards negative</div>
+          {% for t, c in explain_global.negative %}<span class="inline-block m-0.5 px-1.5 py-0.5 rounded" style="background:rgba(225,29,72,{{ '%.2f' % (0.1 + 0.35 * c / explain_global.negative[0][1]) }})">{{ t }} <span class="text-[#5f5f5d]">{{ '%.2f' % c }}</span></span>{% endfor %}</div>
+      </div>
+    </details>
+    {% endif %}
+  </section>
+
+  <!-- ===================== TAB: CORPUS ===================== -->
+  <section id="tab-corpus" class="sig-panel hidden space-y-6">
+    <div class="bg-[#fcfbf9] border border-[#eceae4] rounded-2xl p-6 shadow-[0_4px_24px_rgba(28,28,28,0.03)]">
+      <div class="flex flex-wrap items-end gap-5">
+        <label class="flex items-center gap-2 text-xs"><input type="checkbox" id="cUseNer" checked> NER entities extend the lexicon</label>
+        <label class="flex items-center gap-2 text-xs"><input type="checkbox" id="cUsePrai" checked> PRAI items extend the lexicon</label>
+        <label class="flex items-center gap-2 text-xs"><input type="checkbox" id="cSemantic" checked> Semantic discovery (DISCOVER only)</label>
+        <label class="flex items-center gap-2 text-xs"><input type="checkbox" id="cMine"> Only my documents</label>
+        <div>
+          <label class="block text-[10px] font-bold uppercase tracking-wider text-[#5f5f5d] mb-1">Extra lexicon</label>
+          <select id="cLexicon" class="text-xs border border-[#eceae4] rounded-lg px-2.5 py-2 bg-white">
+            <option value="">Bundled only</option>
+            {% for l in lexicons %}<option value="{{ l }}">{{ l }}</option>{% endfor %}
+          </select>
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold uppercase tracking-wider text-[#5f5f5d] mb-1">VERIFY gate</label>
+          <select id="cGate" class="text-xs border border-[#eceae4] rounded-lg px-2.5 py-2 bg-white">
+            <option value="2" selected>Pilot or stronger</option>
+            <option value="3">Implemented or stronger</option>
+          </select>
+        </div>
+        <div class="ml-auto flex flex-wrap gap-2">
+          <button id="cRunBtn" class="px-4 py-2 bg-[#1c1c1c] text-white text-xs font-semibold rounded-lg btn-inset cursor-pointer active:scale-95">Run on Spaces</button>
+          <a id="cXlsx" class="px-3 py-2 border border-[#1c1c1c]/40 text-xs font-medium rounded-lg hover:bg-[#1c1c1c] hover:text-white transition-colors" href="#">Excel workbook</a>
+          <a id="cGoldTpl" class="px-3 py-2 border border-[#1c1c1c]/40 text-xs font-medium rounded-lg hover:bg-[#1c1c1c] hover:text-white transition-colors" href="#">Gold template (CSV)</a>
+        </div>
+      </div>
+      <p class="mt-3 text-[11px] text-[#5f5f5d]">Freeze these options before labelling: Gold evaluation recomputes the run with the same options and rejects a Gold file whose texts have changed.</p>
+    </div>
+
+    <div id="cSummary"></div>
+
+    <div class="grid grid-cols-1 xl:grid-cols-[1.4fr_1fr] gap-6">
+      <div class="bg-[#fcfbf9] border border-[#eceae4] rounded-2xl p-5">
+        <div class="flex items-center gap-2 mb-3">
+          <button class="cview px-3 py-1 text-[11px] font-bold uppercase rounded-md border border-[#eceae4] bg-white" data-view="verify">VERIFY</button>
+          <button class="cview px-3 py-1 text-[11px] font-bold uppercase rounded-md border border-[#eceae4]" data-view="discover">DISCOVER</button>
+          <span class="text-[11px] text-[#5f5f5d] ml-2" id="cViewHelp">Adopted practices (gate met), ranked by adoption → evidence → impact.</span>
+        </div>
+        <div class="max-h-[560px] overflow-auto border border-[#eceae4] rounded-xl bg-white" id="cTable"><p class="p-4 text-xs text-[#5f5f5d]">Run on Spaces to fill this table.</p></div>
+      </div>
+      <div class="space-y-6">
+        <div class="bg-[#fcfbf9] border border-[#eceae4] rounded-2xl p-5">
+          <h3 class="text-xs font-bold uppercase tracking-wider mb-3">Practice emergence</h3>
+          <div class="max-h-[260px] overflow-auto border border-[#eceae4] rounded-xl bg-white" id="cEmerge"><p class="p-4 text-xs text-[#5f5f5d]">—</p></div>
+        </div>
+        <div class="bg-[#fcfbf9] border border-[#eceae4] rounded-2xl p-5">
+          <h3 class="text-xs font-bold uppercase tracking-wider mb-1">Gold evaluation (document-level F1)</h3>
+          <p class="text-[11px] text-[#5f5f5d] mb-3">Download the template. Two people label <strong>every</strong> row blind in
+            <code>annotator_1</code> and <code>annotator_2</code> (1 = practice actually piloted/implemented/scaled, 0 = not), then agree on
+            <code>gold_verify</code>. Upload it: you get P/R/F1 with 95% intervals and their agreement (Cohen's κ), as AgriSignal 3.5 recommends.</p>
+          <form id="goldForm" class="flex flex-wrap items-center gap-2">
+            <input type="file" id="goldFile" accept=".csv,.xlsx" class="text-xs">
+            <select id="goldPred" class="text-xs border border-[#eceae4] rounded-lg px-2 py-1.5 bg-white">
+              <option value="rules">Rules VERIFY</option>
+              <option value="learned" {{ '' if learned_status.available else 'disabled' }}>Learned screen (H1)</option>
+              <option value="rules_or_learned" {{ '' if learned_status.available else 'disabled' }}>Rules OR learned</option>
+            </select>
+            <button class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg cursor-pointer">Evaluate</button>
+          </form>
+          <div id="goldResult" class="mt-4"></div>
+        </div>
+        <div class="bg-[#fcfbf9] border border-[#eceae4] rounded-2xl p-5">
+          <h3 class="text-xs font-bold uppercase tracking-wider mb-1">Learned screen (3.5 hybrid H1)</h3>
+          <p class="text-[11px] text-[#5f5f5d] mb-3">A second, learned check for recall (BGE embedding + rule features). The rules stay the decision;
+            this lists documents it scores positive although no rule VERIFY fired, for human review.</p>
+          <div id="learnedBox">
+            {% if learned_status.available %}<p class="text-[11px]">Ready ({{ learned_status.model }}). Run on Spaces to see its results.</p>
+            {% else %}<p class="text-[11px] text-amber-800">Not available on this server: {{ learned_status.reason }}.</p>{% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== TAB: UPLOAD (AgriSignal 3.5 dashboard) ===================== -->
+  <section id="tab-upload" class="sig-panel hidden space-y-6">
+    <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+      <div class="bg-[#fcfbf9] border border-[#eceae4] rounded-2xl p-6">
+        <h2 class="text-base font-semibold mb-1">1 · Corpus</h2>
+        <p class="text-xs text-[#5f5f5d] mb-4">One document per row (CSV, TSV or Excel). Pick the text column; a publication date and an
+          independent source (publisher, channel) make the emergence ranking meaningful.
+          <a href="/api/signals/examples/corpus.csv" class="underline text-emerald-700">Download an English example corpus</a>.
+          To build a corpus from many web pages or YouTube videos, use <a href="/pipeline" class="underline text-emerald-700">Pipeline → Import many links</a>.</p>
+        <input type="file" id="upFile" accept=".csv,.tsv,.xlsx,.xlsm" class="text-xs mb-4" required>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div><label class="block text-[10px] font-bold uppercase tracking-wider text-[#5f5f5d] mb-1" for="upText">Text column *</label><select id="upText" class="text-xs border border-[#eceae4] rounded-lg px-2.5 py-2 bg-white w-full"><option value="">auto</option></select></div>
+          <div><label class="block text-[10px] font-bold uppercase tracking-wider text-[#5f5f5d] mb-1" for="upDate">Publication date</label><select id="upDate" class="text-xs border border-[#eceae4] rounded-lg px-2.5 py-2 bg-white w-full"><option value="">auto</option></select></div>
+          <div><label class="block text-[10px] font-bold uppercase tracking-wider text-[#5f5f5d] mb-1" for="upSource">Independent source</label><select id="upSource" class="text-xs border border-[#eceae4] rounded-lg px-2.5 py-2 bg-white w-full"><option value="">auto</option></select></div>
+        </div>
+        <div id="upPreview" class="mt-3 text-[11px] text-[#5f5f5d]"></div>
+      </div>
+      <div class="bg-[#fcfbf9] border border-[#eceae4] rounded-2xl p-6">
+        <h2 class="text-base font-semibold mb-1">2 · Settings <span class="text-xs font-normal text-[#5f5f5d]">(AgriSignal 3.5 defaults)</span></h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
+          <div><label class="block text-[10px] font-bold uppercase tracking-wider text-[#5f5f5d] mb-1" for="upGate">Minimum verified adoption</label>
+            <select id="upGate" class="text-xs border border-[#eceae4] rounded-lg px-2.5 py-2 bg-white w-full"><option value="2" selected>Pilot</option><option value="3">Implemented</option></select></div>
+          <div><label class="block text-[10px] font-bold uppercase tracking-wider text-[#5f5f5d] mb-1" for="upMonths">Recent window (months)</label>
+            <select id="upMonths" class="text-xs border border-[#eceae4] rounded-lg px-2.5 py-2 bg-white w-full">{% for m in recent_choices %}<option value="{{ m }}" {{ 'selected' if m == 6 else '' }}>{{ m }}</option>{% endfor %}</select></div>
+          <div><label class="block text-[10px] font-bold uppercase tracking-wider text-[#5f5f5d] mb-1" for="upBackend">Text representation</label>
+            <select id="upBackend" class="text-xs border border-[#eceae4] rounded-lg px-2.5 py-2 bg-white w-full">{% for b in backends %}<option value="{{ b.id }}">{{ b.label }}</option>{% endfor %}</select></div>
+          <div><label class="block text-[10px] font-bold uppercase tracking-wider text-[#5f5f5d] mb-1" for="upLexicon">Extra lexicon</label>
+            <select id="upLexicon" class="text-xs border border-[#eceae4] rounded-lg px-2.5 py-2 bg-white w-full"><option value="">Bundled lexicon only</option>{% for l in lexicons %}<option value="{{ l }}">+ {{ l }}</option>{% endfor %}</select></div>
+        </div>
+        <div class="flex flex-wrap gap-x-5 gap-y-2 mt-4 text-xs">
+          <label class="flex items-center gap-2"><input type="checkbox" id="upSemantic" checked> Semantic candidate discovery</label>
+          <label class="flex items-center gap-2"><input type="checkbox" id="upLearned" {{ '' if learned_status.available else 'disabled' }}> Learned screen{{ '' if learned_status.available else ' (not installed)' }}</label>
+          <label class="flex items-center gap-2"><input type="checkbox" id="upSens"> Sensitivity check</label>
+        </div>
+        <details class="mt-3 text-xs">
+          <summary class="cursor-pointer text-[#5f5f5d]">Advanced and reproducibility</summary>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
+            <div><label class="block text-[10px] font-bold uppercase tracking-wider text-[#5f5f5d] mb-1" for="upBudget">Semantic candidate budget</label>
+              <select id="upBudget" class="text-xs border border-[#eceae4] rounded-lg px-2.5 py-2 bg-white w-full">{% for b in budget_choices %}<option value="{{ b }}" {{ 'selected' if b == 0.02 else '' }}>{{ (b * 100) | round | int }}% of unfamiliar phrases</option>{% endfor %}</select></div>
+            <label class="flex items-center gap-2 mt-5"><input type="checkbox" id="upNext" checked> Resolve adoption in the next sentence</label>
+            <label class="flex items-center gap-2" title="English texts: a practice the lexicon does not know is taken from the noun phrase of an adoption verb (invested in dryers; new lotus varieties have been put into production)."><input type="checkbox" id="upOpen" {{ 'checked' if open_vocab_default else '' }}> Open vocabulary (English practices outside the lexicon)</label>
+          </div>
+          <p class="mt-2 text-[11px] text-[#5f5f5d]">Rule-based VERIFY never depends on the text representation. Transformers help discovery only;
+            download one with <code>uv run python research/download_models.py</code>.
+            <a href="/api/signals/examples/lexicon.json" class="underline text-emerald-700">Download a lexicon example</a>.</p>
+        </details>
+        <div class="flex flex-wrap gap-2 mt-5">
+          <button id="upRun" class="px-4 py-2 bg-[#1c1c1c] text-white text-xs font-semibold rounded-lg btn-inset cursor-pointer">Analyze corpus</button>
+          <button type="button" id="upXlsx" class="px-3 py-2 border border-[#1c1c1c]/40 text-xs font-medium rounded-lg hover:bg-[#1c1c1c] hover:text-white">Download Excel</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="upSummary"></div>
+
+    <div class="bg-[#fcfbf9] border border-[#eceae4] rounded-2xl p-5">
+      <div class="flex flex-wrap items-center gap-2 mb-3">
+        <button class="uview px-3 py-1 text-[11px] font-bold uppercase rounded-md border border-[#eceae4] bg-white" data-view="verify">Verified adoption</button>
+        <button class="uview px-3 py-1 text-[11px] font-bold uppercase rounded-md border border-[#eceae4]" data-view="discover">Emerging watchlist</button>
+        <button class="uview px-3 py-1 text-[11px] font-bold uppercase rounded-md border border-[#eceae4]" data-view="landscape">Landscape</button>
+        <button class="uview px-3 py-1 text-[11px] font-bold uppercase rounded-md border border-[#eceae4]" data-view="learned">Learned screen</button>
+        <button class="uview px-3 py-1 text-[11px] font-bold uppercase rounded-md border border-[#eceae4]" data-view="sensitivity">Sensitivity</button>
+        <button class="uview px-3 py-1 text-[11px] font-bold uppercase rounded-md border border-[#eceae4]" data-view="evaluation">Gold evaluation</button>
+        <span class="text-[11px] text-[#5f5f5d] ml-2" id="uHelp"></span>
+      </div>
+      <div id="uBody" class="max-h-[640px] overflow-auto border border-[#eceae4] rounded-xl bg-white"><p class="p-4 text-xs text-[#5f5f5d]">Choose a file and click Analyze corpus.</p></div>
+      <div id="uEval" class="hidden p-4 border border-[#eceae4] rounded-xl bg-white">
+        <p class="text-[11px] text-[#5f5f5d] mb-3">Held-out document-level evaluation of THIS file. 1) Download the template. 2) Two people label every row blind
+          (<code>annotator_1</code>, <code>annotator_2</code>; 1 = a practice was actually piloted, implemented or scaled), then agree on <code>gold_verify</code>.
+          3) Upload it with the same corpus file and settings: precision, recall and F1 with 95% intervals, and Cohen's κ.</p>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="upGoldTpl" class="px-3 py-1.5 border border-[#1c1c1c]/40 text-xs font-medium rounded-lg hover:bg-[#1c1c1c] hover:text-white">Download Gold template</button>
+          <input type="file" id="upGoldFile" accept=".csv,.xlsx" class="text-xs">
+          <select id="upGoldPred" class="text-xs border border-[#eceae4] rounded-lg px-2.5 py-2 bg-white">
+            <option value="rules">Rules VERIFY</option>
+            <option value="learned" {{ '' if learned_status.available else 'disabled' }}>Learned screen</option>
+            <option value="rules_or_learned" {{ '' if learned_status.available else 'disabled' }}>Rules OR learned</option>
+          </select>
+          <button type="button" id="upGoldRun" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg cursor-pointer">Evaluate</button>
+        </div>
+        <div id="upGoldResult" class="mt-4"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== TAB: METHOD ===================== -->
+  <section id="tab-method" class="sig-panel hidden grid grid-cols-1 lg:grid-cols-2 gap-6 text-sm">
+    <div class="lg:col-span-2 bg-[#fcfbf9] border border-[#eceae4] rounded-2xl p-6">
+      <h2 class="text-base font-semibold mb-1">Lexicons</h2>
+      <p class="text-xs text-[#5f5f5d] mb-3">The bundled lexicon is a starter list (AgriSignal 3.5). Programs should add their own practice,
+        problem, actor, result and place terms: a JSON file such as <code>{"practice": ["alternate wetting and drying", "ST25"], "place": ["Soc Trang"]}</code>
+        (<a href="/api/signals/examples/lexicon.json" class="underline text-emerald-700">example file</a>).
+        Uploaded lexicons appear in every "Extra lexicon" menu.</p>
+      <div class="text-xs mb-3"><strong>Available:</strong> {% for l in lexicons %}<span class="badge b-slate mr-1">{{ l }}{% if l in custom_lexicons %} · uploaded{% endif %}</span>{% endfor %}</div>
+      {% if is_admin %}
+      <form id="lexForm" class="flex flex-wrap items-center gap-2">
+        <input id="lexName" placeholder="name (e.g. dbscl-rice)" class="text-xs border border-[#eceae4] rounded-lg px-2.5 py-2 bg-white w-48" required>
+        <input type="file" id="lexFile" accept=".json" class="text-xs" required>
+        <button class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg cursor-pointer">Upload lexicon</button>
+      </form>
+      <div id="lexResult" class="mt-2 text-xs"></div>
+      {% else %}<p class="text-xs text-[#5f5f5d]">Only an admin can upload lexicons.</p>{% endif %}
+    </div>
+    <div class="bg-[#fcfbf9] border border-[#eceae4] rounded-2xl p-6 space-y-3">
+      <h2 class="text-base font-semibold">PRAI-A: PRAI + Adoption</h2>
+      <p class="text-xs text-[#5f5f5d] leading-relaxed">PRAI (Problem · Practice · Actor · Impact) says <em>what</em> a text talks about. It cannot say whether a practice was used. AgriSignal binds each practice to the nearest adoption cue in the same clause and reads its modality (negation, plan, recommendation, hypothesis) on a ladder:</p>
+      <table class="w-full text-xs border border-[#eceae4] rounded-xl overflow-hidden bg-white">
+        <tr><td class="p-2"><span class="badge b-red">−1</span></td><td class="p-2">Negated / discontinued — "has not adopted", "stopped using"</td></tr>
+        <tr><td class="p-2"><span class="badge b-slate">0</span></td><td class="p-2">Mention only — no cue acts on the practice</td></tr>
+        <tr><td class="p-2"><span class="badge b-amber">1</span></td><td class="p-2">Planned / recommended — "plans to", "is recommended", "will introduce"</td></tr>
+        <tr><td class="p-2"><span class="badge b-sky">2</span></td><td class="p-2">Pilot — "piloted", "on a trial plot", "tested"</td></tr>
+        <tr><td class="p-2"><span class="badge b-emerald">3</span></td><td class="p-2">Implemented — "adopted", "installed", "has used"</td></tr>
+        <tr><td class="p-2"><span class="badge b-teal">4</span></td><td class="p-2">Scaled — "rolled out", "scaled up", "expanded to"</td></tr>
+      </table>
+      <p class="text-xs text-[#5f5f5d]">Evidence tier: 0 none · 1 qualitative · 2 number near a result word · 3 number with a baseline or control.</p>
+      <p class="text-xs text-[#5f5f5d]"><strong>Signal level:</strong> {{ signal_level_rule }}</p>
+    </div>
+    <div class="bg-[#fcfbf9] border border-[#eceae4] rounded-2xl p-6 space-y-3">
+      <h2 class="text-base font-semibold">How NER feeds the rules</h2>
+      <p class="text-xs text-[#5f5f5d]">Entities saved with a Space document are added to that document's lexicon:</p>
+      <table class="w-full text-xs bg-white border border-[#eceae4]">
+        {% for label, slot in slot_map.items() %}<tr><td class="p-1.5 font-mono">{{ label }}</td><td class="p-1.5">→ {{ slot }}</td></tr>{% endfor %}
+      </table>
+      <p class="text-xs text-[#5f5f5d]">PRAI items map Problem → problem, Practice → practice, Actor → actor, Impact → result word. Semantic-only phrases are never VERIFY; they appear in DISCOVER for human review.</p>
+      <h2 class="text-base font-semibold pt-2">What the F1 measures</h2>
+      <p class="text-xs text-[#5f5f5d]">Document-level VERIFY detection over every document (before Top-N), with Wilson 95% intervals. It does not measure span extraction, novelty or effectiveness. Use two independent annotators and held-out documents before reporting it. Research tooling (Battambang benchmark, Streamlit dashboard) lives in <code>research/</code>.</p>
+    </div>
+    <div class="lg:col-span-2 bg-[#fcfbf9] border border-[#eceae4] rounded-2xl p-6">
+      <h2 class="text-base font-semibold mb-1">Benchmark of the AgriSignal 3.5 solutions (Battambang, 996 units)</h2>
+      <p class="text-xs text-[#5f5f5d] mb-3">Agreement with <code>STARFARM_gold_verify_semantic_996.csv</code>. Supervised rows use 5-fold
+        cross-validation grouped by interview, threshold 0.5. R1 (rules + Battambang lexicon) is what Starfarm runs; its result is reproduced by an automatic test.</p>
+      {% if benchmark %}
+      <div class="overflow-auto border border-[#eceae4] rounded-xl bg-white"><table class="sig-table w-full">
+        <thead><tr>{% for k in benchmark[0].keys() %}<th>{{ k }}</th>{% endfor %}</tr></thead>
+        <tbody>{% for r in benchmark %}<tr>{% for v in r.values() %}<td>{{ v }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+      {% else %}<p class="text-xs text-[#5f5f5d]">research/benchmark_output/benchmark_results.csv is missing.</p>{% endif %}
+    </div>
+  </section>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const esc = (s) => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;');
+  const badge = (style, text) => `<span class="badge b-${esc(style)}">${esc(text)}</span>`;
+  const [cUseNer, cUsePrai, cSemantic, cMine, cLexicon, cGate, cXlsx, cGoldTpl, upText, upDate, upSource, upLexicon] =
+    ['cUseNer','cUsePrai','cSemantic','cMine','cLexicon','cGate','cXlsx','cGoldTpl','upText','upDate','upSource','upLexicon']
+      .map(id => document.getElementById(id));
+  const pct = (x) => (x === null || x === undefined) ? '—' : (100 * x).toFixed(1) + '%';
+
+  // ---------- tabs
+  function showTab(name) {
+    document.querySelectorAll('.sig-panel').forEach(p => p.classList.add('hidden'));
+    document.getElementById('tab-' + name).classList.remove('hidden');
+    document.querySelectorAll('.sig-tab').forEach(b => b.classList.toggle('sig-tab-active', b.dataset.tab === name));
+    try { localStorage.setItem('sig_tab', name); } catch (e) {}
+  }
+  document.querySelectorAll('.sig-tab').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
+  let initial = 'text';
+  try { initial = localStorage.getItem('sig_tab') || 'text'; } catch (e) {}
+  showTab(['text','corpus','upload','explain','method'].includes(initial) ? initial : 'text');
+
+  async function postJSON(url, body) {
+    const r = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+    if (r.status === 401) { window.location.href = '/'; return {success: false, error: 'Session expired'}; }
+    return r.json();
+  }
+  function busy(btn, on, label) {
+    if (on) { btn.dataset.label = btn.innerHTML; btn.disabled = true; btn.innerHTML = label || 'Working…'; btn.classList.add('opacity-60'); }
+    else { btn.disabled = false; btn.innerHTML = btn.dataset.label; btn.classList.remove('opacity-60'); }
+  }
+  const errBox = (m) => `<div class="p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs">${esc(m)}</div>`;
+
+  function candidateCard(c) {
+    const slots = [['Actor', c.actor], ['Place', c.place], ['Problem', c.problem], ['Result', c.result]]
+      .filter(([, v]) => v).map(([k, v]) => `<span class="text-[10px] text-[#5f5f5d]"><strong>${k}:</strong> ${esc(v)}</span>`).join(' · ');
+    return `<div class="p-3.5 bg-white border border-[#eceae4] rounded-xl">
+      <div class="flex flex-wrap items-center gap-2 mb-2">
+        <strong class="text-sm text-[#1c1c1c]">${esc(c.practice)}</strong>
+        ${badge(c.stage_style, c.adoption_stage)}
+        ${c.verify ? badge('emerald', 'VERIFY') : ''}
+        <span class="text-[10px] text-[#5f5f5d]">L${c.signal_level} · evidence ${c.evidence_tier}${c.evidence_span ? ' (' + esc(c.evidence_span) + ')' : ''} · ${esc(c.practice_source)}${c.cue ? ' · cue “' + esc(c.cue) + '”' : ''}</span>
+      </div>
+      <p class="text-xs leading-6 text-[#1c1c1c]">${c.marked_html}</p>
+      ${slots ? `<div class="mt-1.5">${slots}</div>` : ''}
+    </div>`;
+  }
+  function summaryChips(s) {
+    const st = Object.entries(s.by_stage || s.stage_counts || {}).map(([k, v]) => `<span class="badge b-slate">${esc(k)}: ${v}</span>`).join(' ');
+    return `<div class="flex flex-wrap gap-2">${st}</div>`;
+  }
+
+  // ---------- single text
+  document.getElementById('sigAnalyzeBtn').addEventListener('click', async (ev) => {
+    const btn = ev.currentTarget; busy(btn, true, 'Analyzing…');
+    const out = document.getElementById('sigTextResults');
+    try {
+      const d = await postJSON('/api/signals/analyze', {text: document.getElementById('sigText').value,
+        lexicon: document.getElementById('sigLexicon').value || null, min_adoption: +document.getElementById('sigGate').value});
+      if (!d.success) { out.innerHTML = errBox(d.error); return; }
+      document.getElementById('sigTextSummary').innerHTML = summaryChips(d.summary);
+      out.innerHTML = d.candidates.length ? d.candidates.map(candidateCard).join('') :
+        '<p>No practice found. Add terms with an extra lexicon, or save NER results to a Space so its entities extend the lexicon.</p>';
+    } catch (e) { out.innerHTML = errBox(e.message); } finally { busy(btn, false); }
+  });
+
+  // ---------- explanations (LIME / SHAP)
+  const X_MODELS = {{ explain_models | tojson }};
+  const xModel = document.getElementById('xModel');
+  function xAbout() {
+    const m = X_MODELS[xModel.value] || {};
+    document.getElementById('xAbout').textContent = (m.about || '') + (m.available ? '' : ' Not available: ' + (m.reason || ''));
+  }
+  xModel.addEventListener('change', xAbout); xAbout();
+  document.getElementById('xFromAnalyze').addEventListener('click', () => {
+    document.getElementById('xText').value = document.getElementById('sigText').value;
+  });
+  const fmt = (x, d = 3) => (x === null || x === undefined || Number.isNaN(x)) ? '—' : Number(x).toFixed(d);
+  function xHighlight(d, w) {
+    const maxAbs = Math.max(1e-9, ...w.map(Math.abs));
+    let html = '', last = 0;
+    for (const sp of d.spans) {
+      html += esc(d.text.slice(last, sp.start));
+      const v = w[sp.feature], a = Math.min(1, Math.abs(v) / maxAbs);
+      const bg = Math.abs(v) < 1e-12 ? 'transparent' : (v > 0 ? `rgba(5,150,105,${(0.08 + 0.5 * a).toFixed(2)})` : `rgba(225,29,72,${(0.08 + 0.45 * a).toFixed(2)})`);
+      html += `<span class="xw" style="background:${bg}" title="${esc(d.words[sp.feature])}: ${v >= 0 ? '+' : ''}${fmt(v, 4)}">${esc(d.text.slice(sp.start, sp.end))}</span>`;
+      last = sp.end;
+    }
+    return html + esc(d.text.slice(last));
+  }
+  function xBars(d, w, n = 8) {
+    const idx = w.map((v, i) => i);
+    const pos = idx.filter(i => w[i] > 1e-12).sort((a, b) => w[b] - w[a]).slice(0, n);
+    const neg = idx.filter(i => w[i] < -1e-12).sort((a, b) => w[a] - w[b]).slice(0, n);
+    const maxAbs = Math.max(1e-9, ...w.map(Math.abs));
+    const row = (i) => `<div class="flex items-center gap-2"><span class="w-28 truncate text-right" title="${esc(d.words[i])}">${esc(d.words[i])}</span>
+      <span class="flex-1 h-3 bg-[#f1efe9] rounded"><span class="block h-3 rounded" style="width:${(100 * Math.abs(w[i]) / maxAbs).toFixed(1)}%;background:${w[i] > 0 ? '#059669' : '#e11d48'}"></span></span>
+      <span class="w-16 text-right tabular-nums">${w[i] > 0 ? '+' : ''}${fmt(w[i])}</span></div>`;
+    return `<div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-[11px]">
+      <div><div class="font-semibold mb-1 text-emerald-800">Towards positive</div>${pos.map(row).join('') || '<p class="text-[#5f5f5d]">None</p>'}</div>
+      <div><div class="font-semibold mb-1 text-rose-800">Towards negative</div>${neg.map(row).join('') || '<p class="text-[#5f5f5d]">None</p>'}</div></div>`;
+  }
+  function xMethodCard(d, key) {
+    const r = d.results[key]; const f = r.faithfulness || {};
+    const title = key === 'lime' ? 'LIME' : ('Kernel SHAP' + (r.exact ? ' · exact' : ' · sampled'));
+    const fit = key === 'lime'
+      ? `local R² ${fmt(r.local_r2, 2)} · surrogate at the passage ${fmt(r.local_pred)}`
+      : `base (empty passage) ${fmt(r.base)} + Σ values = ${fmt(r.base + r.weights.reduce((a, b) => a + b, 0))} (gap ${fmt(r.additivity_gap, 6)})`;
+    const better = (f.comprehensiveness > f.comprehensiveness_random) && (f.sufficiency < f.sufficiency_random);
+    return `<div class="bg-white border border-[#eceae4] rounded-2xl p-5 space-y-4">
+      <div class="flex flex-wrap items-baseline justify-between gap-2"><h3 class="text-sm font-semibold">${title}</h3>
+        <span class="text-[11px] text-[#5f5f5d]">${r.n_evals} model calls · ${r.seconds} s · seed ${r.seed}</span></div>
+      <p class="text-sm leading-8">${xHighlight(d, r.weights)}</p>
+      ${r.weights.every(v => Math.abs(v) < 1e-9) ? '<p class="text-[11px] text-amber-800">The score did not change for any perturbation: no single word or group of words moves this model on this passage (for the rules: no practice of the lexicon is present, or the decision is robust).</p>' : ''}
+      ${xBars(d, r.weights)}
+      <div class="text-[11px] text-[#5f5f5d] space-y-1">
+        <div>${fit}</div>
+        <div><strong>Faithfulness</strong> (predicted ${esc(f.predicted)}): comprehensiveness ${fmt(f.comprehensiveness)} vs random ${fmt(f.comprehensiveness_random)} ·
+          sufficiency ${fmt(f.sufficiency)} vs random ${fmt(f.sufficiency_random)}
+          ${better ? '<span class="badge b-emerald ml-1">better than random</span>' : '<span class="badge b-amber ml-1">not better than random</span>'}</div>
+      </div></div>`;
+  }
+  document.getElementById('xBtn').addEventListener('click', async (ev) => {
+    const btn = ev.currentTarget; busy(btn, true, 'Explaining…');
+    const out = document.getElementById('xOut');
+    out.innerHTML = '<p class="text-xs text-[#5f5f5d]">Running the model on hundreds of perturbed passages…</p>';
+    try {
+      const d = await postJSON('/api/signals/explain', {text: document.getElementById('xText').value, model: xModel.value,
+        methods: document.getElementById('xMethods').value.split(','), n_samples: +document.getElementById('xSamples').value,
+        lexicon: document.getElementById('xLexicon').value || null, min_adoption: 2});
+      if (!d.success) { out.innerHTML = errBox(d.error); return; }
+      const keys = Object.keys(d.results);
+      const ag = d.agreement ? `<span>LIME vs SHAP: Spearman ρ ${fmt(d.agreement.spearman, 2)} · top-${d.agreement.k} overlap ${pct(d.agreement.topk_overlap)}</span>` : '';
+      out.innerHTML = `<div class="bg-[#fcfbf9] border border-[#eceae4] rounded-2xl p-5 mb-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs">
+          <span><strong>${esc(d.model_label)}</strong></span>
+          <span>score <strong class="text-base">${fmt(d.score)}</strong> → ${d.score >= 0.5 ? badge('emerald', 'positive') : badge('slate', 'negative')}</span>
+          <span>${d.n_words} distinct words · language ${esc(d.language)}</span>${ag}
+          ${d.cv && d.cv.f1 ? `<span>model grouped-CV F1 ${d.cv.f1}</span>` : ''}</div>
+        ${d.notes.map(n => `<div class="mb-3 p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-xs">${esc(n)}</div>`).join('')}
+        <div class="grid grid-cols-1 ${keys.length > 1 ? 'xl:grid-cols-2' : ''} gap-6">${keys.map(k => xMethodCard(d, k)).join('')}</div>`;
+    } catch (e) { out.innerHTML = errBox(e.message); } finally { busy(btn, false); }
+  });
+
+  // ---------- corpus
+  const cParams = () => ({use_ner: cUseNer.checked, use_prai: cUsePrai.checked, semantic: cSemantic.checked,
+    mine_only: cMine.checked, lexicon: cLexicon.value || null, min_adoption: +cGate.value});
+  function syncLinks() {
+    const p = cParams(); const q = new URLSearchParams({use_ner: p.use_ner, use_prai: p.use_prai, semantic: p.semantic,
+      mine_only: p.mine_only, min_adoption: p.min_adoption}); if (p.lexicon) q.set('lexicon', p.lexicon);
+    cXlsx.href = '/api/signals/corpus.xlsx?' + q; cGoldTpl.href = '/api/signals/corpus-gold-template.csv?mine_only=' + p.mine_only;
+  }
+  ['cUseNer','cUsePrai','cSemantic','cMine','cLexicon','cGate'].forEach(id => document.getElementById(id).addEventListener('change', syncLinks));
+  syncLinks();
+
+  function signalTable(rows, withEmergence) {
+    if (!rows.length) return '<p class="p-4 text-xs text-[#5f5f5d]">No rows.</p>';
+    return `<table class="sig-table w-full"><thead><tr><th>#</th><th>Practice</th><th>Stage</th><th>Evidence</th>
+      ${withEmergence ? '<th>Emergence</th><th>Class</th>' : '<th>Level</th>'}<th>Sentence</th></tr></thead><tbody>` +
+      rows.map((c, i) => `<tr><td class="text-[#5f5f5d]">${i + 1}</td>
+        <td><strong>${esc(c.practice)}</strong><div class="text-[10px] text-[#5f5f5d]">${esc(c.practice_source)}${c.duplicates > 1 ? ' · ' + c.duplicates + ' copies' : ''}</div></td>
+        <td>${badge(c.stage_style, c.adoption_stage)}</td>
+        <td>${c.evidence_tier}${c.evidence_span ? '<div class="text-[10px] text-[#5f5f5d]">' + esc(c.evidence_span) + '</div>' : ''}</td>
+        ${withEmergence ? `<td>${/undetermined/i.test(c.signal_class || '') ? '—' : pct(c.emergence_percentile)}</td><td class="text-[11px]">${esc(c.signal_class)}</td>` : `<td>L${c.signal_level}</td>`}
+        <td class="leading-5">${c.marked_html}</td></tr>`).join('') + '</tbody></table>';
+  }
+  let lastCorpus = null, cView = 'verify';
+  function renderCorpusView() {
+    if (!lastCorpus) return;
+    document.querySelectorAll('.cview').forEach(b => b.classList.toggle('bg-white', b.dataset.view === cView));
+    document.getElementById('cViewHelp').textContent = cView === 'verify'
+      ? 'Adopted practices (gate met), ranked by adoption → evidence → impact.'
+      : 'Emerging candidates (all stages, incl. semantic), ranked by corpus-relative emergence.';
+    document.getElementById('cTable').innerHTML = signalTable(lastCorpus[cView], cView === 'discover');
+  }
+  document.querySelectorAll('.cview').forEach(b => b.addEventListener('click', () => { cView = b.dataset.view; renderCorpusView(); }));
+
+  function statCard(label, value, sub) {
+    return `<div class="bg-[#fcfbf9] border border-[#eceae4] rounded-xl px-4 py-3"><div class="text-[10px] uppercase font-bold tracking-wider text-[#5f5f5d]">${esc(label)}</div>
+      <div class="text-xl font-semibold">${esc(value)}</div>${sub ? `<div class="text-[10px] text-[#5f5f5d]">${esc(sub)}</div>` : ''}</div>`;
+  }
+  function renderReport(d, summaryEl) {
+    summaryEl.innerHTML = `<div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-3">
+      ${statCard('Documents', d.documents)}${statCard('Independent stories', d.independent_stories, 'near-duplicates merged')}
+      ${statCard('Candidates', d.candidates)}${statCard('VERIFY rows', d.verify.length, 'gate ≥ ' + (d.settings.min_adoption))}</div>` + summaryChips(d) +
+      ((d.metadata && d.metadata.warnings.length) ? `<div class="mt-3 p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-xs space-y-1">${d.metadata.warnings.map(w => `<div>${esc(w)}</div>`).join('')}</div>` : '');
+  }
+  function renderLearned(L) {
+    const box = document.getElementById('learnedBox'); if (!box || !L) return;
+    if (!L.available) { box.innerHTML = `<p class="text-[11px] text-amber-800">Not available: ${esc(L.reason)}.</p>`; return; }
+    box.innerHTML = `<div class="grid grid-cols-2 gap-2 mb-2">${statCard('Learned positive', L.learned_positive)}${statCard('Learned only', L.learned_only, 'not rule VERIFY → review')}${statCard('Both agree', L.both)}${statCard('Rule only', L.rule_only)}</div>
+      <p class="text-[11px] text-[#5f5f5d] mb-2">${esc(L.note)}</p>` +
+      (L.review.length ? '<ul class="text-[11px] space-y-1">' + L.review.map(r => `<li><a class="underline" href="/spaces/${encodeURIComponent(r.space_id)}#signals-tab">${esc(r.title || 'doc ' + r.doc)}</a> · p = ${r.probability}${r.in_training ? ' · <span class="text-amber-700">in training data</span>' : ''}</li>`).join('') + '</ul>' : '<p class="text-[11px]">No learned-only documents.</p>');
+  }
+  document.getElementById('cRunBtn').addEventListener('click', async (ev) => {
+    const btn = ev.currentTarget; busy(btn, true, 'Running…');
+    try {
+      const d = await postJSON('/api/signals/corpus', cParams());
+      if (!d.success) { document.getElementById('cSummary').innerHTML = errBox(d.error); return; }
+      lastCorpus = d; renderReport(d, document.getElementById('cSummary')); renderCorpusView(); renderLearned(d.learned);
+      document.getElementById('cEmerge').innerHTML = d.emergence.length ? `<table class="sig-table w-full"><thead><tr><th>Practice</th><th>Emergence</th><th>Stories</th><th>Growth z</th></tr></thead><tbody>` +
+        d.emergence.map(e => `<tr><td>${esc(e.practice)}${e.caution ? '<div class="text-[10px] text-amber-700">' + esc(e.caution) + '</div>' : ''}</td><td>${/undetermined/i.test(e.emergence_class || '') ? '—' : pct(e.emergence_percentile)} · ${esc(e.emergence_class)}</td><td>${esc(e.independent_stories)}</td><td>${esc(e.growth_z)}</td></tr>`).join('') + '</tbody></table>'
+        : '<p class="p-4 text-xs text-[#5f5f5d]">No practices.</p>';
+    } catch (e) { document.getElementById('cSummary').innerHTML = errBox(e.message); } finally { busy(btn, false); }
+  });
+
+  document.getElementById('goldForm').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const f = document.getElementById('goldFile').files[0]; const out = document.getElementById('goldResult');
+    if (!f) { out.innerHTML = errBox('Choose the completed Gold file.'); return; }
+    const fd = new FormData(); const p = cParams();
+    fd.append('gold_file', f); Object.entries(p).forEach(([k, v]) => fd.append(k, v ?? ''));
+    fd.append('predictions', document.getElementById('goldPred').value);
+    out.innerHTML = '<p class="text-xs text-[#5f5f5d]">Evaluating…</p>';
+    const r = await fetch('/api/signals/corpus/evaluate', {method: 'POST', body: fd}); const d = await r.json();
+    if (!d.success) { out.innerHTML = errBox(d.error); return; }
+    const ci = (a) => `[${pct(a[0])} – ${pct(a[1])}]`;
+    out.innerHTML = `<div class="grid grid-cols-3 gap-2 mb-3">${statCard('Precision', pct(d.precision), ci(d.precision_ci))}${statCard('Recall', pct(d.recall), ci(d.recall_ci))}${statCard('F1', pct(d.f1), 'n = ' + d.n)}</div>
+      <p class="text-[11px] text-[#5f5f5d] mb-2">TP ${d.tp} · FP ${d.fp} · FN ${d.fn} · TN ${d.tn}. ${esc(d.note)}</p>` +
+      (d.warning ? `<p class="text-[11px] text-amber-800 mb-2">${esc(d.warning)}</p>` : '') +
+      (d.agreement ? (d.agreement.complete
+          ? `<div class="mb-2 p-2.5 rounded-lg bg-white border border-[#eceae4] text-xs"><strong>Annotator agreement:</strong> κ = ${d.agreement.cohen_kappa} · raw ${pct(d.agreement.raw_agreement)} · ${d.agreement.disagreements} disagreement(s) on ${d.agreement.n} documents</div>`
+          : `<p class="text-[11px] text-amber-800 mb-2">${esc(d.agreement.note)}</p>`)
+        : '<p class="text-[11px] text-amber-800 mb-2">Agreement not measured: fill annotator_1 and annotator_2 to report Cohen\'s κ.</p>') +
+      (d.errors.length ? '<div class="text-[11px]"><strong>Errors to review:</strong><ul class="mt-1 space-y-0.5">' +
+        d.errors.map(e => `<li>${badge(e.outcome === 'FP' ? 'amber' : 'red', e.outcome)} <a class="underline" href="/spaces/${encodeURIComponent(e.space_id)}">${esc(e.title || ('doc ' + e.doc))}</a></li>`).join('') + '</ul></div>' : '');
+  });
+
+  // ---------- lexicon upload (admin)
+  const lexForm = document.getElementById('lexForm');
+  if (lexForm) lexForm.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const fd = new FormData(); fd.append('name', document.getElementById('lexName').value);
+    fd.append('file', document.getElementById('lexFile').files[0]);
+    const d = await (await fetch('/api/signals/lexicons', {method: 'POST', body: fd})).json();
+    document.getElementById('lexResult').innerHTML = d.success
+      ? `<span class="text-emerald-700">Uploaded “${esc(d.name)}”: ${Object.entries(d.terms).map(([k, v]) => esc(k) + ' ' + v).join(', ')}. Reload the page to see it in the menus.</span>`
+      : errBox(d.error);
+  });
+
+  // ---------- upload: the AgriSignal 3.5 dashboard flow (1.9.2)
+  const upFile = document.getElementById('upFile');
+  function fillSelect(sel, cols, guess, optional) {
+    sel.innerHTML = (optional ? '<option value="">— none —</option>' : '') +
+      cols.map(c => `<option value="${esc(c)}" ${c === guess ? 'selected' : ''}>${esc(c)}</option>`).join('');
+    if (optional && !guess) sel.value = '';
+  }
+  upFile.addEventListener('change', async () => {
+    const f = upFile.files[0]; const pv = document.getElementById('upPreview');
+    if (!f) return;
+    pv.textContent = 'Reading columns…';
+    const fd = new FormData(); fd.append('file', f);
+    try {
+      const d = await (await fetch('/api/signals/upload/columns', {method: 'POST', body: fd})).json();
+      if (!d.success) { pv.innerHTML = errBox(d.error); return; }
+      fillSelect(upText, d.columns, d.guess.text, false);
+      fillSelect(upDate, d.columns, d.guess.date, true);
+      fillSelect(upSource, d.columns, d.guess.source, true);
+      const first = (d.preview[0] || {})[d.guess.text] || '';
+      pv.innerHTML = `<strong>${d.rows.toLocaleString()}</strong> row(s), ${d.columns.length} column(s).` +
+        (first ? ` First text: “${esc(first)}…”` : '') +
+        (!d.guess.date ? ' <span class="text-amber-700">No date column detected: emergence growth and recency will be weak.</span>' : '');
+    } catch (e) { pv.innerHTML = errBox(e.message); }
+  });
+  function upSettings(fd) {
+    fd.append('text_col', upText.value); fd.append('date_col', upDate.value); fd.append('source_col', upSource.value);
+    fd.append('lexicon', upLexicon.value); fd.append('min_adoption', document.getElementById('upGate').value);
+    fd.append('semantic', document.getElementById('upSemantic').checked);
+    fd.append('recent_months', document.getElementById('upMonths').value);
+    fd.append('semantic_budget', document.getElementById('upBudget').value);
+    fd.append('allow_next', document.getElementById('upNext').checked);
+    fd.append('open_vocab', document.getElementById('upOpen').checked);
+    fd.append('backend', document.getElementById('upBackend').value);
+    return fd;
+  }
+  function uploadForm(output) {
+    const f = upFile.files[0]; if (!f) return null;
+    const fd = new FormData(); fd.append('file', f); upSettings(fd); fd.append('output', output);
+    fd.append('learned', document.getElementById('upLearned').checked);
+    fd.append('sensitivity', document.getElementById('upSens').checked);
+    return fd;
+  }
+
+  const STAGE_COLOR = {'Negated / discontinued': '#e11d48', 'Mention only': '#94a3b8', 'Planned / recommended': '#d97706',
+    'Pilot': '#0284c7', 'Implemented': '#059669', 'Scaled': '#0f766e'};
+  function landscapeSVG(L) {
+    if (!L || !L.points.length) return '<p class="p-4 text-xs text-[#5f5f5d]">No candidates to plot.</p>';
+    const W = 760, H = 420, m = {l: 54, r: 16, t: 14, b: 44};
+    const x = (a) => m.l + (a + 1.2) / 5.4 * (W - m.l - m.r), y = (e) => H - m.b - e * (H - m.t - m.b);
+    const maxS = Math.max(1, ...L.points.map(p => p.score));
+    let s = `<svg viewBox="0 0 ${W} ${H}" class="w-full" style="max-height:460px" role="img" aria-label="Adoption by emergence">`;
+    for (let a = -1; a <= 4; a++) s += `<line x1="${x(a)}" x2="${x(a)}" y1="${m.t}" y2="${H - m.b}" stroke="#f1efe9"/><text x="${x(a)}" y="${H - m.b + 16}" font-size="11" text-anchor="middle" fill="#5f5f5d">${a}</text>`;
+    for (const e of [0, .25, .5, .75, 1]) s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(e)}" y2="${y(e)}" stroke="#f1efe9"/><text x="${m.l - 8}" y="${y(e) + 4}" font-size="11" text-anchor="end" fill="#5f5f5d">${e}</text>`;
+    s += `<text x="${(W + m.l) / 2}" y="${H - 6}" font-size="11" text-anchor="middle" fill="#1c1c1c">Adoption (−1 negated · 0 mention · 1 planned · 2 pilot · 3 implemented · 4 scaled)</text>`;
+    s += `<text transform="translate(14 ${(H - m.b) / 2}) rotate(-90)" font-size="11" text-anchor="middle" fill="#1c1c1c">Emergence percentile</text>`;
+    L.points.forEach((p, i) => {
+      const jitter = ((i * 37) % 21 - 10) / 60;
+      s += `<circle cx="${x(p.adoption + jitter).toFixed(1)}" cy="${y(p.emergence).toFixed(1)}" r="${(4 + 8 * Math.sqrt(p.score / maxS)).toFixed(1)}"
+        fill="${STAGE_COLOR[p.stage] || '#64748b'}" fill-opacity=".6" stroke="#fff"><title>${esc(p.practice)} · ${esc(p.stage)} · evidence ${p.evidence} · emergence ${p.emergence} · score ${p.score}</title></circle>`;
+    });
+    s += '</svg>';
+    const legend = Object.entries(STAGE_COLOR).map(([k, c]) => `<span class="inline-flex items-center gap-1 mr-3"><span style="background:${c}" class="inline-block w-2.5 h-2.5 rounded-full"></span>${esc(k)}</span>`).join('');
+    const ct = `<table class="sig-table w-full mt-3"><thead><tr><th>Adoption stage</th>${L.classes.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>` +
+      L.stages.map(st => `<tr><td>${esc(st)}</td>${L.classes.map(c => `<td>${(L.crosstab[st] || {})[c] || 0}</td>`).join('')}</tr>`).join('') + '</tbody></table>';
+    return `<div class="p-4"><div class="text-[11px] mb-2">${legend}</div>${s}<p class="text-[11px] text-[#5f5f5d] mt-1">${L.n} candidate(s); size = signal score. Top-right = implemented and emerging: read these first.</p>${ct}</div>`;
+  }
+  function learnedHTML(L) {
+    if (!L) return '<p class="p-4 text-xs text-[#5f5f5d]">Tick “Learned screen” and analyze again.</p>';
+    if (!L.available) return `<p class="p-4 text-xs text-amber-800">Not available: ${esc(L.reason)}.</p>`;
+    return `<div class="p-4"><div class="grid grid-cols-2 md:grid-cols-4 gap-2 mb-2">${statCard('Learned positive', L.learned_positive)}${statCard('Learned only', L.learned_only, 'not rule VERIFY: review')}${statCard('Both agree', L.both)}${statCard('Rule only', L.rule_only)}</div>
+      <p class="text-[11px] text-[#5f5f5d] mb-2">${esc(L.note)}</p>` +
+      (L.review.length ? '<table class="sig-table w-full"><thead><tr><th>Row</th><th>p</th><th>Excerpt</th></tr></thead><tbody>' +
+        L.review.map(r => `<tr><td>${r.doc + 1}</td><td>${r.probability}${r.in_training ? '<div class="text-[10px] text-amber-700">in training data</div>' : ''}</td><td>${esc(r.excerpt)}</td></tr>`).join('') + '</tbody></table>'
+        : '<p class="text-[11px]">No learned-only documents.</p>') + '</div>';
+  }
+  function sensitivityHTML(S) {
+    if (!S) return '<p class="p-4 text-xs text-[#5f5f5d]">Tick “Sensitivity check” and analyze again.</p>';
+    if (S.error) return errBox(S.error);
+    const w = S.weights || {}, rw = S.recent_window || {};
+    return `<div class="p-4 text-xs space-y-3">
+      <div><strong>Ranking weights.</strong> ${w.note ? esc(w.note) : `${w.draws} random weightings of the 8 ranking features vs equal weights: Jaccard@${w.k} mean <strong>${w.jaccard_mean}</strong> (min ${w.jaccard_min}) → ${esc(w.verdict)}.`}</div>
+      <div><strong>Recent window.</strong> Chosen: ${rw.base_months} months. ${rw.note ? esc(rw.note) : ''}
+        ${(rw.compared || []).map(c => `<div>• ${c.months} months: top-${S.k} emerging practices overlap Jaccard <strong>${c.jaccard}</strong> (${c.shared_top} shared)${c.only_here.length ? '; new in the top: ' + c.only_here.map(esc).join(', ') : ''}</div>`).join('')}</div>
+      <p class="text-[11px] text-[#5f5f5d]">AgriSignal 3.5: the recent window is a research choice; report it, and show that the conclusions hold with 4 and 9 months.</p></div>`;
+  }
+  function goldHTML(d) {
+    const ci = (a) => `[${pct(a[0])} – ${pct(a[1])}]`;
+    return `<div class="grid grid-cols-3 gap-2 mb-3">${statCard('Precision', pct(d.precision), ci(d.precision_ci))}${statCard('Recall', pct(d.recall), ci(d.recall_ci))}${statCard('F1', pct(d.f1), 'n = ' + d.n)}</div>
+      <p class="text-[11px] text-[#5f5f5d] mb-2">TP ${d.tp} · FP ${d.fp} · FN ${d.fn} · TN ${d.tn}. ${esc(d.note)}</p>` +
+      (d.warning ? `<p class="text-[11px] text-amber-800 mb-2">${esc(d.warning)}</p>` : '') +
+      (d.agreement ? (d.agreement.complete
+          ? `<div class="mb-2 p-2.5 rounded-lg bg-white border border-[#eceae4] text-xs"><strong>Annotator agreement:</strong> κ = ${d.agreement.cohen_kappa} · raw ${pct(d.agreement.raw_agreement)} · ${d.agreement.disagreements} disagreement(s) on ${d.agreement.n} documents</div>`
+          : `<p class="text-[11px] text-amber-800 mb-2">${esc(d.agreement.note)}</p>`)
+        : '<p class="text-[11px] text-amber-800 mb-2">Agreement not measured: fill annotator_1 and annotator_2 to report Cohen\'s κ.</p>') +
+      (d.errors.length ? '<div class="text-[11px]"><strong>Errors to review:</strong><ul class="mt-1 space-y-0.5">' +
+        d.errors.map(e => `<li>${badge(e.outcome === 'FP' ? 'amber' : 'red', e.outcome)} row ${e.doc + 1}: ${esc(e.title)}</li>`).join('') + '</ul></div>' : '');
+  }
+
+  let lastUp = null, uView = 'verify';
+  const U_HELP = {verify: 'Practice linked to real adoption (gate met), ranked by adoption → evidence → impact.',
+    discover: 'Independent ranking of all candidates by corpus-relative emergence; a plan or recommendation is not adoption.',
+    landscape: 'Every candidate: adoption stage against emergence percentile.',
+    learned: 'Embedding + rule features: documents to review that no rule VERIFY caught.',
+    sensitivity: 'Do the conclusions change with other weights or another recent window?',
+    evaluation: 'Precision, recall and F1 of this file against your Gold labels.'};
+  function renderUpView() {
+    document.querySelectorAll('.uview').forEach(b => b.classList.toggle('bg-white', b.dataset.view === uView));
+    document.getElementById('uHelp').textContent = U_HELP[uView];
+    const body = document.getElementById('uBody'), ev = document.getElementById('uEval');
+    ev.classList.toggle('hidden', uView !== 'evaluation'); body.classList.toggle('hidden', uView === 'evaluation');
+    if (uView === 'evaluation') return;
+    if (!lastUp) { body.innerHTML = '<p class="p-4 text-xs text-[#5f5f5d]">Choose a file and click Analyze corpus.</p>'; return; }
+    body.innerHTML = uView === 'verify' ? signalTable(lastUp.verify, false)
+      : uView === 'discover' ? signalTable(lastUp.discover, true)
+      : uView === 'landscape' ? landscapeSVG(lastUp.landscape)
+      : uView === 'learned' ? learnedHTML(lastUp.learned) : sensitivityHTML(lastUp.sensitivity);
+  }
+  document.querySelectorAll('.uview').forEach(b => b.addEventListener('click', () => { uView = b.dataset.view; renderUpView(); }));
+  renderUpView();
+
+  document.getElementById('upRun').addEventListener('click', async (ev) => {
+    const btn = ev.currentTarget; const sum = document.getElementById('upSummary');
+    const fd = uploadForm('json'); if (!fd) { sum.innerHTML = errBox('Choose a file.'); return; }
+    busy(btn, true, 'Analyzing…');
+    try {
+      const r = await fetch('/api/signals/upload', {method: 'POST', body: fd});
+      if (r.status === 401) { location.href = '/'; return; }
+      const d = await r.json();
+      if (!d.success) { sum.innerHTML = errBox(d.error); return; }
+      lastUp = d; renderReport(d, sum);
+      const s = d.settings;
+      sum.innerHTML += `<p class="mt-2 text-[11px] text-[#5f5f5d]">Columns: text <code>${esc(s.text_column)}</code> · date <code>${esc(s.date_column || 'none')}</code> · source <code>${esc(s.source_column || 'none')}</code> ·
+        minimum ${esc(s.minimum_stage)} · recent window ${s.recent_months} months · ${esc(s.embedder_used || s.text_representation)} · semantic budget ${s.semantic_budget}</p>`;
+      renderUpView();
+    } catch (e) { sum.innerHTML = errBox(e.message); } finally { busy(btn, false); }
+  });
+  async function downloadPost(url, fd, name, errEl) {
+    const r = await fetch(url, {method: 'POST', body: fd});
+    const type = r.headers.get('content-type') || '';
+    if (!r.ok || type.includes('json')) { const d = await r.json(); errEl.innerHTML = errBox(d.error || 'Export failed'); return; }
+    const u = URL.createObjectURL(await r.blob()); const a = document.createElement('a'); a.href = u; a.download = name; a.click(); URL.revokeObjectURL(u);
+  }
+  document.getElementById('upXlsx').addEventListener('click', async () => {
+    const fd = uploadForm('xlsx'); const sum = document.getElementById('upSummary');
+    if (!fd) { sum.innerHTML = errBox('Choose a file.'); return; }
+    await downloadPost('/api/signals/upload', fd, 'agrisignal_results.xlsx', sum);
+  });
+  document.getElementById('upGoldTpl').addEventListener('click', async () => {
+    const out = document.getElementById('upGoldResult'); const f = upFile.files[0];
+    if (!f) { out.innerHTML = errBox('Choose the corpus file first (section 1).'); return; }
+    const fd = new FormData(); fd.append('file', f); fd.append('text_col', upText.value); fd.append('date_col', upDate.value); fd.append('source_col', upSource.value);
+    await downloadPost('/api/signals/upload/gold-template', fd, 'agrisignal_gold_template.csv', out);
+  });
+  document.getElementById('upGoldRun').addEventListener('click', async (ev) => {
+    const out = document.getElementById('upGoldResult'); const f = upFile.files[0], g = document.getElementById('upGoldFile').files[0];
+    if (!f || !g) { out.innerHTML = errBox('Choose the corpus file (section 1) and the completed Gold file.'); return; }
+    const btn = ev.currentTarget; busy(btn, true, 'Evaluating…');
+    const fd = new FormData(); fd.append('file', f); fd.append('gold_file', g); upSettings(fd);
+    fd.append('predictions', document.getElementById('upGoldPred').value);
+    try {
+      const d = await (await fetch('/api/signals/upload/evaluate', {method: 'POST', body: fd})).json();
+      out.innerHTML = d.success ? goldHTML(d) : errBox(d.error);
+    } catch (e) { out.innerHTML = errBox(e.message); } finally { busy(btn, false); }
+  });
+</script>
+{% endblock %}

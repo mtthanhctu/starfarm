@@ -1,0 +1,24 @@
+# syntax=docker/dockerfile:1.7
+# NVIDIA GPU image: PyTorch + CUDA come from the base image; every other
+# dependency is installed exactly as locked in uv.lock.
+#   docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --build
+FROM pytorch/pytorch:2.4.0-cuda12.1-cudnn9-runtime
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+COPY --from=ghcr.io/astral-sh/uv:0.11 /uv /uvx /bin/
+RUN apt-get update && apt-get install -y --no-install-recommends git ffmpeg curl \
+    && rm -rf /var/lib/apt/lists/*
+ARG EXTRAS="ner,llm,translate,embeddings,transcribe"
+WORKDIR /app
+COPY pyproject.toml uv.lock README.md ./
+RUN flags=""; for e in ${EXTRAS//,/ }; do flags+=" --extra $e"; done; \
+    uv export --frozen --no-dev --no-emit-project --no-hashes $flags -o /tmp/req-all.txt; \
+    grep -viE '^(torch|triton|nvidia-|cuda-)' /tmp/req-all.txt > /tmp/req.txt; \
+    uv pip install --system --no-cache -r /tmp/req.txt
+COPY main.py ./
+COPY agrisignal ./agrisignal
+COPY src ./src
+ENV PYTHONUNBUFFERED=1 STARFARM_ENV=production
+EXPOSE 8081
+HEALTHCHECK --interval=30s --timeout=5s --start-period=180s --retries=5 \
+    CMD curl -fsS http://127.0.0.1:8081/healthz || exit 1
+CMD ["sh", "-c", "exec uvicorn main:app --host 0.0.0.0 --port 8081 --workers ${WORKERS:-1} --proxy-headers --forwarded-allow-ips='*'"]

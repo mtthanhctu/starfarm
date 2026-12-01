@@ -1,0 +1,86 @@
+# Starfarm production stack: app + MongoDB + Redis (+ Qdrant with --profile vector)
+#
+#   uv run starfarm env                       # once: creates .env with random secrets
+#   docker compose up -d --build               # http://localhost:8081
+#   docker compose logs -f app
+#
+# Development (app on the host with hot reload, databases in Docker):
+#   docker compose up -d mongodb redis && uv run starfarm serve
+name: starfarm
+
+services:
+  mongodb:
+    image: mongo:7.0
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:27017:27017"      # host-only: never expose an unauthenticated DB
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  qdrant:
+    image: qdrant/qdrant:v1.12.4
+    profiles: ["vector"]
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:6333:6333"
+      - "127.0.0.1:6334:6334"
+    volumes:
+      - qdrant_data:/qdrant/storage
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        EXTRAS: ${STARFARM_EXTRAS:-ner,llm,translate,embeddings,transcribe}
+    image: starfarm:latest
+    restart: unless-stopped
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      # STARFARM_BIND=127.0.0.1 keeps the app off the public interface: Caddy in
+      # docker-compose.prod.yml is then the only way in (plain HTTP, no TLS, only via
+      # the reverse proxy). Left at 0.0.0.0 for local use, where you browse it directly.
+      - "${STARFARM_BIND:-0.0.0.0}:${STARFARM_PORT:-8081}:8081"
+    # .env holds SECRET_KEY, ADMIN_PASSWORD and the LLM endpoints (see .env.example)
+    env_file:
+      - .env
+    environment:
+      STARFARM_ENV: production        # strict: needs the secrets that `starfarm env` generates
+      MONGO_URI: mongodb://mongodb:27017/starfarm
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      QDRANT_HOST: qdrant
+      # Secure (HTTPS-only) cookies: set COOKIE_SECURE=true in .env once the app is
+      # served over HTTPS (reverse proxy). Plain http://localhost needs false.
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+    volumes:
+      - model_cache:/home/starfarm/.cache/huggingface   # GLiNER2 downloaded once
+
+volumes:
+  mongo_data:
+  redis_data:
+  qdrant_data:
+  model_cache:

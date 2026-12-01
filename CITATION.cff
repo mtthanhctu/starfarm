@@ -1,0 +1,29 @@
+cff-version: 1.2.0
+message: "If you use Starfarm, please cite it as below."
+title: "Starfarm: Telling Adopted Agricultural Innovations from Mere Mentions in Multilingual News, Interviews and Videos"
+type: software
+version: 1.9.4
+license: Apache-2.0
+authors:
+  - family-names: Ma
+    given-names: Thanh
+    email: mtthanh@ctu.edu.vn
+    affiliation: "College of ICT, Can Tho University, Vietnam"
+  - family-names: Tran
+    given-names: Quoc-Khang
+keywords:
+  - agriculture
+  - innovation monitoring
+  - factuality
+  - information extraction
+  - knowledge graph
+  - GLiNER2
+preferred-citation:
+  type: conference-paper
+  title: "Starfarm: Telling Adopted Agricultural Innovations from Mere Mentions in Multilingual News, Interviews and Videos"
+  authors:
+    - family-names: Ma
+      given-names: Thanh
+      affiliation: "College of ICT, Can Tho University, Vietnam"
+  collection-title: "Proceedings of COLING 2027: System Demonstrations"
+  year: 2027

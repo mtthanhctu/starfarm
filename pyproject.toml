@@ -1,0 +1,119 @@
+[project]
+name = "starfarm"
+version = "1.9.4"
+description = "Starfarm: agricultural knowledge graph (STAR-FRAM) + innovation-signal verification (AgriSignal)"
+readme = "README.md"
+requires-python = ">=3.11,<3.15"
+license = { text = "Apache-2.0" }
+authors = [
+    { name = "Thanh Ma", email = "mtthanh@ctu.edu.vn" },
+    { name = "Quoc-Khang Tran" },
+]
+
+# Core: runs on any Mac/Windows/Linux with plain pip wheels (no torch, no GPU, no Docker).
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "jinja2>=3.1.4",
+    "python-multipart>=0.0.9",
+    "python-dotenv>=1.0",
+    "httpx>=0.27",
+    "bcrypt>=4.1",
+    "pyjwt>=2.8",
+    "motor>=3.5",
+    "redis>=5.0",
+    # demo mode (no Docker): in-process MongoDB / Redis
+    "mongomock-motor>=0.0.34",
+    "fakeredis>=2.23",
+    # AgriSignal engine
+    "pandas>=2.0,<4",
+    "numpy>=1.26,<3",
+    "scikit-learn>=1.4,<2",
+    "scipy>=1.10",
+    "openpyxl>=3.1,<4",
+    "joblib>=1.3",
+    # URL extraction
+    "trafilatura>=2.0",
+]
+
+[project.scripts]
+starfarm = "src.cli:main"
+
+[project.optional-dependencies]
+# macOS 13 (Ventura) support: the newest torch / onnxruntime / av / mlx wheels need
+# macOS 14+, so on macOS these extras are capped at the last releases that ship
+# macOS 13 arm64 wheels (tests/app/test_lockfile_macos13.py keeps it that way).
+#
+# GLiNER2 NER + relation extraction. Pinned to the exact commit the app was built
+# against: the GLiNER2 default branch is now 2.x, whose API differs.
+ner = [
+    "torch>=2.1,<2.12; sys_platform == 'darwin'",
+    "torch>=2.1; sys_platform != 'darwin'",
+    "gliner2 @ git+https://github.com/fastino-ai/GLiNER2.git@8f3fc399bcc5a00749a62a1565e5c6529f04b574",
+    "tqdm",
+]
+# LLM features through DSPy against any OpenAI-compatible endpoint (vLLM, Ollama, ...)
+llm = [
+    "dspy>=2.6",
+    # STAR-FRAM caps litellm below 1.91; those releases do not support Python 3.14,
+    # so 3.14 gets the first later line that does.
+    "litellm<1.91.0; python_version < '3.14'",
+    "litellm>=1.93; python_version >= '3.14'",
+]
+translate = ["chonkie>=1.0"]
+transcribe = [
+    "yt-dlp",
+    "faster-whisper",
+    "soundfile",
+    # faster-whisper 1.2.1 calls av.open(..., metadata_errors="ignore"); av 19 dropped
+    # that keyword, so every platform stays below it. macOS 13 needs the older line.
+    "av<16; sys_platform == 'darwin'",
+    "av<19; sys_platform != 'darwin'",
+    "mlx-whisper; sys_platform == 'darwin' and platform_machine == 'arm64'",
+    "mlx<=0.29.3; sys_platform == 'darwin' and platform_machine == 'arm64'",
+]
+# Torch-free BERT-family embeddings for AgriSignal (ONNX Runtime / NumPy)
+embeddings = [
+    "onnxruntime>=1.17,<1.24; sys_platform == 'darwin'",
+    "onnxruntime>=1.17; sys_platform != 'darwin'",
+    "tokenizers>=0.15",
+    "safetensors>=0.4",
+]
+# Research dashboard (Streamlit) and benchmark tooling
+research = [
+    "streamlit>=1.42,<2",
+    "altair>=5,<7",
+]
+vector = ["qdrant-client>=1.10"]
+all = ["starfarm[ner,llm,translate,transcribe,embeddings,research,vector]"]
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "pytest-asyncio>=0.23",
+    "ruff>=0.6",
+]
+
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[tool.hatch.metadata]
+allow-direct-references = true
+
+[tool.hatch.build.targets.wheel]
+packages = ["agrisignal", "src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+extend-exclude = ["research/", "agrisignal/"]
+
+[tool.ruff.lint]
+select = ["E9", "F63", "F7", "F82", "F401", "B006", "B008"]
+ignore = ["B008"]

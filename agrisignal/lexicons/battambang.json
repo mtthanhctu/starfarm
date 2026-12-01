@@ -1,0 +1,12 @@
+{
+  "practice": [
+    "cover crop", "sunn hemp", "mung bean", "Sra Ngae", "Sen Kro Ob",
+    "OM 54", "Sra Kro Orb", "rice cycle", "land leveling", "topsoil",
+    "organic fertilizer", "natural pesticide", "transplanting machine",
+    "pond", "FWUC", "farmer water user community"
+  ],
+  "actor": ["villager", "villagers", "she", "he", "FWUC member"],
+  "problem": ["lack of water", "not enough water", "poor soil", "soil fertility", "worms", "insects"],
+  "result_word": ["better yield", "less pesticide", "reduced fertilizer", "saved money"],
+  "place": ["Toul Snoul", "Ou Sralau", "Svay Cheat"]
+}

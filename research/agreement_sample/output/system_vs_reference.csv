@@ -1,0 +1,25 @@
+corpus,reference,reference_kind,system,n,precision,recall,f1,precision_weighted,recall_weighted,f1_weighted
+Battambang,file_label,file,R0,150,,0.0,,,0.0,
+Battambang,file_label,file,R1,150,0.8,0.72,0.758,0.891,0.72,0.797
+Battambang,file_label,file,R0+open,150,0.615,0.8,0.696,0.766,0.8,0.783
+Battambang,file_label,file,R1+open,150,0.62,0.88,0.727,0.77,0.88,0.821
+Battambang,auto_blind,"automatic (LLM, blind)",R0,100,,0.0,,,0.0,
+Battambang,auto_blind,"automatic (LLM, blind)",R1,100,0.976,0.612,0.752,0.977,0.614,0.754
+Battambang,auto_blind,"automatic (LLM, blind)",R0+open,100,0.873,0.716,0.787,0.875,0.718,0.789
+Battambang,auto_blind,"automatic (LLM, blind)",R1+open,100,0.883,0.791,0.835,0.885,0.793,0.836
+Battambang,auto_codebook,"automatic (LLM, blind)",R0,100,,0.0,,,0.0,
+Battambang,auto_codebook,"automatic (LLM, blind)",R1,100,0.905,0.704,0.792,0.907,0.704,0.793
+Battambang,auto_codebook,"automatic (LLM, blind)",R0+open,100,0.782,0.796,0.789,0.786,0.796,0.791
+Battambang,auto_codebook,"automatic (LLM, blind)",R1+open,100,0.783,0.87,0.825,0.787,0.871,0.827
+VAAS,file_label,file,R0,70,1.0,0.077,0.143,1.0,0.077,0.143
+VAAS,file_label,file,R1,70,0.75,0.115,0.2,0.512,0.115,0.188
+VAAS,file_label,file,R0+open,70,0.708,0.654,0.68,0.459,0.654,0.54
+VAAS,file_label,file,R1+open,70,0.708,0.654,0.68,0.459,0.654,0.54
+VAAS,auto_blind,"automatic (LLM, blind)",R0,53,1.0,0.071,0.133,1.0,0.047,0.09
+VAAS,auto_blind,"automatic (LLM, blind)",R1,53,1.0,0.107,0.194,1.0,0.07,0.131
+VAAS,auto_blind,"automatic (LLM, blind)",R0+open,53,0.9,0.643,0.75,0.817,0.594,0.688
+VAAS,auto_blind,"automatic (LLM, blind)",R1+open,53,0.9,0.643,0.75,0.817,0.594,0.688
+VAAS,auto_codebook,"automatic (LLM, blind)",R0,53,1.0,0.071,0.133,1.0,0.051,0.098
+VAAS,auto_codebook,"automatic (LLM, blind)",R1,53,1.0,0.107,0.194,1.0,0.077,0.143
+VAAS,auto_codebook,"automatic (LLM, blind)",R0+open,53,0.85,0.607,0.708,0.667,0.53,0.591
+VAAS,auto_codebook,"automatic (LLM, blind)",R1+open,53,0.85,0.607,0.708,0.667,0.53,0.591

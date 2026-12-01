@@ -1,0 +1,638 @@
+{% extends "base.html" %}
+{% set active_page = "ner" %}
+
+{% block title %}NER Tool | Starfarm{% endblock %}
+
+{% block extra_head %}
+  <!-- Mammoth.js for client-side .docx parsing -->
+  <script src="/static/vendor/mammoth-1.8.0.browser.min.js"></script>
+{% endblock %}
+
+{% block extra_styles %}
+    /* Entity highlight colors — 8 distinct hues */
+    .ner-tag-0 { background: rgba(16,185,129,0.15); color: #065f46; border-bottom: 2px solid #10b981; }
+    .ner-tag-1 { background: rgba(59,130,246,0.15); color: #1e3a5f; border-bottom: 2px solid #3b82f6; }
+    .ner-tag-2 { background: rgba(234,179,8,0.15);  color: #713f12; border-bottom: 2px solid #eab308; }
+    .ner-tag-3 { background: rgba(239,68,68,0.15);  color: #7f1d1d; border-bottom: 2px solid #ef4444; }
+    .ner-tag-4 { background: rgba(168,85,247,0.15); color: #4c1d95; border-bottom: 2px solid #a855f7; }
+    .ner-tag-5 { background: rgba(236,72,153,0.15); color: #831843; border-bottom: 2px solid #ec4899; }
+    .ner-tag-6 { background: rgba(20,184,166,0.15); color: #134e4a; border-bottom: 2px solid #14b8a6; }
+    .ner-tag-7 { background: rgba(249,115,22,0.15); color: #7c2d12; border-bottom: 2px solid #f97316; }
+
+    .ner-chip-0 { background: #10b981; } .ner-chip-1 { background: #3b82f6; }
+    .ner-chip-2 { background: #eab308; } .ner-chip-3 { background: #ef4444; }
+    .ner-chip-4 { background: #a855f7; } .ner-chip-5 { background: #ec4899; }
+    .ner-chip-6 { background: #14b8a6; } .ner-chip-7 { background: #f97316; }
+
+    .ner-entity {
+      padding: 1px 4px;
+      border-radius: 4px;
+      font-weight: 500;
+      position: relative;
+      cursor: default;
+      transition: filter 0.15s;
+    }
+    .ner-entity:hover { filter: brightness(0.92); }
+    .ner-entity .ner-label {
+      font-size: 9px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      opacity: 0.7;
+      margin-left: 3px;
+      vertical-align: super;
+    }
+{% endblock %}
+
+{% block content %}
+  <!-- Main Content -->
+  <main class="max-w-[1440px] mx-auto px-6 lg:px-12 w-full flex-grow flex flex-col pt-8 mb-16">
+    {% if ner_available is defined and not ner_available %}
+    <div class="mb-6 p-3.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs">
+      <strong>GLiNER2 is not installed on this server.</strong> {{ ner_install_hint }}
+      The Innovation Signals page works without it.
+    </div>
+    {% endif %}
+
+    {% if error %}
+    <div id="error-alert" class="animate-slide-down flex items-center justify-between gap-3 p-4 mb-6 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm" role="alert">
+      <div class="flex items-center gap-3">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0">
+          <circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+        <span>{{ error }}</span>
+      </div>
+      <button onclick="dismissAlert('error-alert')" class="text-red-400 hover:text-red-600 focus:outline-none cursor-pointer p-0.5 rounded-lg hover:bg-red-100/50 transition-colors duration-150" aria-label="Close alert">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </div>
+    {% endif %}
+
+    <div class="animate-fade-in grid grid-cols-1 lg:grid-cols-[420px_1fr] gap-8 items-start">
+
+      <!-- Input Card -->
+      <div class="bg-[#fcfbf9] border border-[#eceae4] rounded-2xl p-6 lg:p-8 shadow-[0_4px_24px_rgba(28,28,28,0.03)]">
+        <h2 class="text-xl font-semibold tracking-tight mb-1">Named Entity Recognition</h2>
+        <p class="text-xs text-[#5f5f5d] leading-relaxed mb-6">
+          Paste text and configure labels to extract named entities using <strong>GLiNER2</strong>.
+        </p>
+
+        <form action="/ner" method="POST" id="nerForm" class="space-y-5">
+          <!-- Text Input -->
+          <div class="flex flex-col gap-1.5">
+            <div class="flex justify-between items-center">
+              <label for="ner_text" class="text-xs font-semibold uppercase tracking-wider text-[#1c1c1c]/70">Input Text</label>
+              <div class="flex items-center gap-3">
+                <button type="button" id="loadFileBtn" class="text-xs font-semibold text-emerald-600 hover:text-emerald-700 transition-colors duration-150 flex items-center gap-1 cursor-pointer">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                  Load File (.txt, .docx)
+                </button>
+                <input type="file" id="txtFileInput" accept=".txt,.docx" class="hidden">
+                <span id="charCount" class="text-xs text-[#5f5f5d] tabular-nums">0 / 100000</span>
+              </div>
+            </div>
+            <textarea
+              id="ner_text"
+              name="text"
+              required
+              maxlength="100000"
+              rows="8"
+              placeholder="Paste your text here..."
+              class="w-full px-3.5 py-2.5 text-sm bg-[#fbfaf7] border border-[#eceae4] rounded-lg transition-all duration-200 placeholder:text-[#5f5f5d]/60 hover:border-[#1c1c1c]/30 focus:outline-none focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/15 resize-y min-h-[120px]"
+            >{{ text if text is defined and text else 'In the Mekong Delta region of Vietnam, rice blast disease caused by the fungus Magnaporthe oryzae has severely affected over 15,000 hectares of Jasmine 85 and IR 50404 rice varieties during the 2024 wet season. The Department of Agriculture in Can Tho province reported that bacterial leaf blight, caused by Xanthomonas oryzae, was also detected in Long An and Dong Thap provinces. Farmers applied Tricyclazole and Propiconazole fungicides to control the outbreak. Dr. Nguyen Van Minh from the Southern Regional Plant Protection Center recommended integrated pest management strategies including the use of resistant varieties such as OM 18 and OM 5451.' }}</textarea>
+            <div id="charWarning" class="hidden text-xs text-amber-600 font-medium flex items-center gap-1.5">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+              <span>Approaching maximum character limit (100000)</span>
+            </div>
+          </div>
+
+          <!-- Labels -->
+          <div class="flex flex-col gap-1.5">
+            <label class="text-xs font-semibold uppercase tracking-wider text-[#1c1c1c]/70">Entity Labels</label>
+            <div id="labelChips" class="flex flex-wrap gap-2 min-h-[36px] p-2 bg-[#fbfaf7] border border-[#eceae4] rounded-lg">
+              <!-- Chips inserted here by JS -->
+            </div>
+
+            <!-- Preset dropdown -->
+            <div class="flex flex-col gap-2">
+              {% set user_label_names = [] %}
+              {% if user_labels %}
+                {% for l in user_labels %}
+                  {% set _ = user_label_names.append(l.name) %}
+                {% endfor %}
+              {% endif %}
+              <select id="presetSelect" class="w-full px-3 py-2 text-sm bg-[#fbfaf7] border border-[#eceae4] rounded-lg transition-all duration-200 hover:border-[#1c1c1c]/30 focus:outline-none focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/15 cursor-pointer">
+                <option value="" disabled selected>Select a preset label...</option>
+                {% if user_labels %}
+                <optgroup label="Custom Labels (Settings)">
+                  {% for l in user_labels %}
+                    <option value="{{ l.name }}">{{ l.name }}</option>
+                  {% endfor %}
+                </optgroup>
+                {% endif %}
+
+                {% set show_agri = namespace(value=false) %}
+                {% for l in ['crop', 'disease', 'pest', 'pesticide', 'fertilizer', 'variety', 'symptom', 'pathogen', 'season'] %}
+                  {% if l not in user_label_names %}
+                    {% set show_agri.value = true %}
+                  {% endif %}
+                {% endfor %}
+                {% if show_agri.value %}
+                <optgroup label="Agriculture">
+                  {% if 'crop' not in user_label_names %}<option value="crop">Crop</option>{% endif %}
+                  {% if 'disease' not in user_label_names %}<option value="disease">Disease</option>{% endif %}
+                  {% if 'pest' not in user_label_names %}<option value="pest">Pest</option>{% endif %}
+                  {% if 'pesticide' not in user_label_names %}<option value="pesticide">Pesticide</option>{% endif %}
+                  {% if 'fertilizer' not in user_label_names %}<option value="fertilizer">Fertilizer</option>{% endif %}
+                  {% if 'variety' not in user_label_names %}<option value="variety">Variety</option>{% endif %}
+                  {% if 'symptom' not in user_label_names %}<option value="symptom">Symptom</option>{% endif %}
+                  {% if 'pathogen' not in user_label_names %}<option value="pathogen">Pathogen</option>{% endif %}
+                  {% if 'season' not in user_label_names %}<option value="season">Season</option>{% endif %}
+                </optgroup>
+                {% endif %}
+
+                {% set show_gen = namespace(value=false) %}
+                {% for l in ['person', 'organization', 'location', 'date', 'quantity'] %}
+                  {% if l not in user_label_names %}
+                    {% set show_gen.value = true %}
+                  {% endif %}
+                {% endfor %}
+                {% if show_gen.value %}
+                <optgroup label="General">
+                  {% if 'person' not in user_label_names %}<option value="person">Person</option>{% endif %}
+                  {% if 'organization' not in user_label_names %}<option value="organization">Organization</option>{% endif %}
+                  {% if 'location' not in user_label_names %}<option value="location">Location</option>{% endif %}
+                  {% if 'date' not in user_label_names %}<option value="date">Date</option>{% endif %}
+                  {% if 'quantity' not in user_label_names %}<option value="quantity">Quantity</option>{% endif %}
+                </optgroup>
+                {% endif %}
+              </select>
+
+              <!-- Custom label input -->
+              <div class="flex gap-2">
+                <input
+                  type="text"
+                  id="labelInput"
+                  placeholder="Or type a custom label..."
+                  class="flex-1 px-3 py-2 text-sm bg-[#fbfaf7] border border-[#eceae4] rounded-lg transition-all duration-200 placeholder:text-[#5f5f5d]/60 hover:border-[#1c1c1c]/30 focus:outline-none focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/15"
+                >
+                <button type="button" id="addLabelBtn" class="px-3.5 py-2 text-sm font-medium border border-emerald-500 text-emerald-600 rounded-lg bg-transparent cursor-pointer transition-all duration-200 hover:bg-emerald-500 hover:text-white active:scale-95">Add</button>
+              </div>
+            </div>
+
+            <!-- Hidden input to submit labels -->
+            <input type="hidden" id="labelsHidden" name="labels" value="{{ labels_str or '' }}">
+          </div>
+
+          <!-- Model Selection -->
+          <div class="flex flex-col gap-1.5">
+            <label for="modelSelect" class="text-xs font-semibold uppercase tracking-wider text-[#1c1c1c]/70">Extraction Model</label>
+            <select
+              id="modelSelect"
+              name="model"
+              class="w-full px-3 py-2.5 text-sm bg-[#fbfaf7] border border-[#eceae4] rounded-lg transition-all duration-200 hover:border-[#1c1c1c]/30 focus:outline-none focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/15 cursor-pointer"
+            >
+              {% for m_id, m_info in models.items() %}
+                <option value="{{ m_id }}" {% if m_id == selected_model %}selected{% endif %}>{{ m_info.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <button type="submit" id="submitBtn" class="btn-inset w-full py-2.5 bg-[#1c1c1c] text-white font-medium rounded-lg text-sm cursor-pointer transition-all duration-200 hover:bg-[#2e2e2e] active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-emerald-500/30">
+            Extract Entities
+          </button>
+        </form>
+      </div>
+
+      <!-- Results Card -->
+      <div class="bg-[#fcfbf9] border border-[#eceae4] rounded-2xl p-6 lg:p-8 shadow-[0_4px_24px_rgba(28,28,28,0.03)]">
+        <h2 class="text-xl font-semibold tracking-tight mb-1">Results</h2>
+        <div id="resultsContainer">
+        <div class="flex justify-between items-center mb-6">
+          <p class="text-xs text-[#5f5f5d] leading-relaxed">
+            Extracted entities are highlighted inline below.
+          </p>
+          {% if results %}
+          <div class="flex items-center gap-3">
+            <button type="button" id="saveSpacesBtn" class="text-xs font-semibold text-emerald-600 hover:text-emerald-700 transition-colors duration-150 flex items-center gap-1 cursor-pointer">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+              Save to Spaces
+            </button>
+            <span class="text-[#eceae4]">&bull;</span>
+            <button type="button" id="exportTxtBtn" class="text-xs font-semibold text-emerald-600 hover:text-emerald-700 transition-colors duration-150 flex items-center gap-1 cursor-pointer">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+              Export .txt
+            </button>
+          </div>
+          {% endif %}
+        </div>
+
+        {% if results %}
+        <!-- Highlighted text -->
+        <div class="p-5 bg-white border border-[#eceae4] rounded-xl text-[1rem] leading-8 mb-6 whitespace-pre-wrap break-words">{{ highlighted_html | safe }}</div>
+
+        <!-- Entity Summary Table -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-[#eceae4]">
+                <th class="py-3 px-4 text-[10px] font-bold uppercase tracking-wider text-[#5f5f5d]">Label</th>
+                <th class="py-3 px-4 text-[10px] font-bold uppercase tracking-wider text-[#5f5f5d]">Entities Found</th>
+                <th class="py-3 px-4 text-[10px] font-bold uppercase tracking-wider text-[#5f5f5d] text-right">Count</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#eceae4]">
+              {% for label, entities in results.items() %}
+              {% set label_idx = loop.index0 % 8 %}
+              <tr class="hover:bg-[#1c1c1c]/[0.015] transition-colors duration-150">
+                <td class="py-3 px-4">
+                  <span class="inline-flex items-center gap-1.5">
+                    <span class="w-2.5 h-2.5 rounded-full ner-chip-{{ label_idx }}"></span>
+                    <span class="text-xs font-bold uppercase tracking-wider">{{ label }}</span>
+                  </span>
+                </td>
+                <td class="py-3 px-4 text-sm">
+                  {% for entity in entities %}
+                    <span class="ner-entity ner-tag-{{ label_idx }} mr-1.5 mb-1 inline-block" title="Confidence: {{ (entity.confidence * 100) | round(1) if entity.confidence is defined else 'N/A' }}%">
+                      {{ entity.text if entity.text is defined else entity }}
+                    </span>
+                  {% endfor %}
+                  {% if not entities %}
+                    <span class="text-xs text-[#5f5f5d] italic">None found</span>
+                  {% endif %}
+                </td>
+                <td class="py-3 px-4 text-sm text-right font-medium tabular-nums">{{ entities | length }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="flex flex-col items-center justify-center py-16 text-center">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="text-[#eceae4] mb-4">
+            <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="16" y1="13" x2="8" y2="13"></line>
+            <line x1="16" y1="17" x2="8" y2="17"></line>
+            <line x1="10" y1="9" x2="8" y2="9"></line>
+          </svg>
+          <p class="text-sm text-[#5f5f5d]">No results yet. Enter text and labels, then click <strong>Extract Entities</strong>.</p>
+        </div>
+        {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Save to Spaces Modal -->
+    <div id="saveModal" class="fixed inset-0 bg-black/40 backdrop-blur-xs flex items-center justify-center z-[100] opacity-0 invisible transition-all duration-200">
+      <div class="bg-[#fcfbf9] border border-[#eceae4] rounded-2xl p-6 max-w-md w-full mx-4 shadow-[0_20px_50px_rgba(28,28,28,0.15)] scale-95 transition-all duration-200" id="saveModalContent">
+        <h3 class="text-lg font-semibold tracking-tight text-[#1c1c1c] mb-1">Save to Spaces</h3>
+        <p class="text-xs text-[#5f5f5d] mb-4">Enter a title to save this document and its extracted entities.</p>
+        
+        <div class="flex flex-col gap-1.5 mb-5">
+          <label for="docTitleInput" class="text-[10px] font-bold uppercase tracking-wider text-[#1c1c1c]/70">Document Title</label>
+          <input
+            type="text"
+            id="docTitleInput"
+            placeholder="e.g. Rice Blast Outbreak Report 2026"
+            class="w-full px-3 py-2 text-sm bg-[#fbfaf7] border border-[#eceae4] rounded-lg transition-all duration-200 placeholder:text-[#5f5f5d]/60 hover:border-[#1c1c1c]/30 focus:outline-none focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/15"
+          >
+        </div>
+        
+        <div class="flex items-center justify-end gap-3">
+          <button type="button" id="closeModalBtn" class="px-4 py-2 text-xs font-semibold border border-[#eceae4] text-[#1c1c1c] rounded-lg bg-transparent cursor-pointer hover:bg-[#f4f1e6]/40 transition-colors duration-150">
+            Cancel
+          </button>
+          <button type="button" id="confirmSaveBtn" class="px-4 py-2 text-xs font-semibold bg-[#1c1c1c] text-white rounded-lg cursor-pointer hover:bg-[#2e2e2e] transition-colors duration-150">
+            Save Document
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+{% endblock %}
+
+{% block scripts %}
+  <script>
+    const extractionResults = {{ results | tojson | safe if results is defined and results else 'null' }};
+    // ---- Label Chip Management ----
+    const chipColors = [
+      'bg-emerald-500', 'bg-blue-500', 'bg-yellow-500', 'bg-red-500',
+      'bg-purple-500', 'bg-pink-500', 'bg-teal-500', 'bg-orange-500'
+    ];
+    let labels = [];
+
+    const chipContainer = document.getElementById('labelChips');
+    const labelInput = document.getElementById('labelInput');
+    const addLabelBtn = document.getElementById('addLabelBtn');
+    const labelsHidden = document.getElementById('labelsHidden');
+
+    // Initialize from server-side value
+    const initialLabels = labelsHidden.value.trim();
+    if (initialLabels) {
+      initialLabels.split(',').forEach(l => { if (l.trim()) addLabel(l.trim()); });
+    }
+
+    function addLabel(name) {
+      name = name.trim().toLowerCase();
+      if (!name || labels.includes(name)) return;
+      labels.push(name);
+      renderChips();
+      syncHidden();
+    }
+
+    function removeLabel(name) {
+      labels = labels.filter(l => l !== name);
+      renderChips();
+      syncHidden();
+    }
+
+    function renderChips() {
+      chipContainer.innerHTML = '';
+      labels.forEach((label, i) => {
+        const chip = document.createElement('span');
+        chip.className = `inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-white rounded-full cursor-default ${chipColors[i % chipColors.length]} transition-all duration-150 hover:opacity-80`;
+        chip.innerHTML = `${escapeHtml(label)} <button type="button" class="ml-0.5 text-white/80 hover:text-white font-bold text-sm leading-none" data-label="${escapeHtml(label)}">&times;</button>`;
+        chip.querySelector('button').addEventListener('click', () => removeLabel(label));
+        chipContainer.appendChild(chip);
+      });
+    }
+
+    function syncHidden() {
+      labelsHidden.value = labels.join(',');
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    // Preset dropdown
+    const presetSelect = document.getElementById('presetSelect');
+    presetSelect.addEventListener('change', () => {
+      if (presetSelect.value) {
+        addLabel(presetSelect.value);
+        presetSelect.selectedIndex = 0;
+      }
+    });
+
+    // Custom label input
+    addLabelBtn.addEventListener('click', () => {
+      addLabel(labelInput.value);
+      labelInput.value = '';
+      labelInput.focus();
+    });
+
+    labelInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        addLabel(labelInput.value);
+        labelInput.value = '';
+      }
+    });
+
+    // ---- Character Counter ----
+    const textarea = document.getElementById('ner_text');
+    const charCount = document.getElementById('charCount');
+    const charWarning = document.getElementById('charWarning');
+
+    function updateCharCount() {
+      const len = textarea.value.length;
+      charCount.textContent = `${len} / 100000`;
+      if (len >= 90000) {
+        charCount.classList.add('text-amber-600', 'font-semibold');
+        charCount.classList.remove('text-[#5f5f5d]');
+        charWarning.classList.remove('hidden');
+      } else {
+        charCount.classList.remove('text-amber-600', 'font-semibold');
+        charCount.classList.add('text-[#5f5f5d]');
+        charWarning.classList.add('hidden');
+      }
+      if (len >= 100000) {
+        charCount.classList.add('text-red-600');
+        charCount.classList.remove('text-amber-600');
+      } else {
+        charCount.classList.remove('text-red-600');
+      }
+    }
+    textarea.addEventListener('input', updateCharCount);
+    
+    // Check for carry-over text from YouTube Transcriber tool
+    const carryText = sessionStorage.getItem('ner_carry_text');
+    if (carryText) {
+      textarea.value = carryText;
+      sessionStorage.removeItem('ner_carry_text');
+    }
+    
+    updateCharCount();
+
+    // ---- Form Submission ----
+    const nerForm = document.getElementById('nerForm');
+    nerForm.addEventListener('submit', (e) => {
+      if (labels.length === 0) {
+        e.preventDefault();
+        alert('Please add at least one entity label before extracting.');
+        return;
+      }
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = true;
+      btn.innerHTML = `
+        <span class="flex items-center justify-center gap-2">
+          <svg class="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+          </svg>
+          Extracting...
+        </span>
+      `;
+
+      // Show loading spinner in Results Card
+      const resultsContainer = document.getElementById('resultsContainer');
+      if (resultsContainer) {
+        resultsContainer.innerHTML = `
+          <div class="flex flex-col items-center justify-center py-24 text-center animate-fade-in">
+            <svg class="animate-spin h-10 w-10 text-emerald-600 mb-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            <p class="text-sm font-semibold text-[#1c1c1c]/80">Extracting entities with GLiNER2...</p>
+            <p class="text-xs text-[#5f5f5d] mt-1.5 max-w-[280px] leading-relaxed">Please wait while the model processes your text. This may take a moment for longer documents.</p>
+          </div>
+        `;
+      }
+    });
+
+    // ---- File Import (.txt, .docx) ----
+    const loadFileBtn = document.getElementById('loadFileBtn');
+    const txtFileInput = document.getElementById('txtFileInput');
+
+    loadFileBtn.addEventListener('click', () => {
+      txtFileInput.click();
+    });
+
+    txtFileInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      
+      const fileName = file.name.toLowerCase();
+      const reader = new FileReader();
+      
+      if (fileName.endsWith('.docx')) {
+        reader.onload = (evt) => {
+          const arrayBuffer = evt.target.result;
+          mammoth.extractRawText({ arrayBuffer: arrayBuffer })
+            .then((result) => {
+              textarea.value = result.value;
+              updateCharCount();
+            })
+            .catch((err) => {
+              console.error(err);
+              alert("Error parsing .docx file.");
+            });
+        };
+        reader.readAsArrayBuffer(file);
+      } else {
+        // Fallback for .txt
+        reader.onload = (evt) => {
+          textarea.value = evt.target.result;
+          updateCharCount();
+        };
+        reader.readAsText(file);
+      }
+    });
+
+    // ---- File Export (.txt) ----
+    const exportTxtBtn = document.getElementById('exportTxtBtn');
+    if (exportTxtBtn) {
+      exportTxtBtn.addEventListener('click', () => {
+        const originalText = textarea.value;
+        let report = `=== STARFARM NER EXTRACTION REPORT ===\n\n`;
+        report += `Original Text:\n${originalText}\n\n`;
+        report += `=== EXTRACTED ENTITIES ===\n`;
+        
+        if (extractionResults) {
+          let hasEntities = false;
+          for (const [label, entities] of Object.entries(extractionResults)) {
+            if (entities && entities.length > 0) {
+              hasEntities = true;
+              report += `\nLabel: ${label.toUpperCase()}\n`;
+              entities.forEach(ent => {
+                const name = ent.text || ent;
+                const conf = ent.confidence !== undefined ? ` (Confidence: ${(ent.confidence * 100).toFixed(1)}%)` : '';
+                const span = ent.start !== undefined ? ` [${ent.start}:${ent.end}]` : '';
+                report += `- ${name}${conf}${span}\n`;
+              });
+            }
+          }
+          if (!hasEntities) {
+            report += `\nNo entities extracted.\n`;
+          }
+        } else {
+          report += `\nNo extraction results found.\n`;
+        }
+        
+        const blob = new Blob([report], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'starfarm_ner_report.txt';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      });
+    }
+
+    // ---- Save to Spaces Modal & AJAX ----
+    const saveModal = document.getElementById('saveModal');
+    const saveModalContent = document.getElementById('saveModalContent');
+    const saveSpacesBtn = document.getElementById('saveSpacesBtn');
+    const closeModalBtn = document.getElementById('closeModalBtn');
+    const confirmSaveBtn = document.getElementById('confirmSaveBtn');
+    const docTitleInput = document.getElementById('docTitleInput');
+
+    if (saveSpacesBtn) {
+      saveSpacesBtn.addEventListener('click', () => {
+        // Prefill with default title
+        const now = new Date();
+        const dateStr = now.toLocaleDateString('vi-VN') + ' ' + now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+        const previewText = textarea.value.trim().substring(0, 20);
+        docTitleInput.value = `NER: ${previewText || 'Unnamed'} (${dateStr})`;
+        
+        // Show modal
+        saveModal.classList.remove('opacity-0', 'invisible');
+        saveModalContent.classList.remove('scale-95');
+        saveModalContent.classList.add('scale-100');
+      });
+    }
+
+    function hideModal() {
+      saveModal.classList.add('opacity-0', 'invisible');
+      saveModalContent.classList.remove('scale-100');
+      saveModalContent.classList.add('scale-95');
+    }
+
+    if (closeModalBtn) {
+      closeModalBtn.addEventListener('click', hideModal);
+    }
+
+    if (saveModal) {
+      saveModal.addEventListener('click', (e) => {
+        if (e.target === saveModal) hideModal();
+      });
+    }
+
+    if (confirmSaveBtn) {
+      confirmSaveBtn.addEventListener('click', async () => {
+        const title = docTitleInput.value.trim();
+        if (!title) {
+          alert('Please enter a title for the document.');
+          return;
+        }
+        
+        confirmSaveBtn.disabled = true;
+        confirmSaveBtn.innerHTML = `
+          <span class="flex items-center gap-1.5 justify-center">
+            <svg class="animate-spin h-3.5 w-3.5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            Saving...
+          </span>
+        `;
+        
+        try {
+          const response = await fetch('/spaces/save', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              title: title,
+              text: textarea.value,
+              entities: extractionResults,
+              labels: labels,
+              model: document.getElementById('modelSelect').value
+            })
+          });
+          
+          const result = await response.json();
+          if (result.success) {
+            alert('Document saved successfully to Spaces!');
+            window.location.href = '/spaces';
+          } else {
+            alert('Error: ' + (result.error || 'Unknown error occurred.'));
+            confirmSaveBtn.disabled = false;
+            confirmSaveBtn.innerText = 'Save Document';
+          }
+        } catch (err) {
+          console.error(err);
+          alert('Failed to save document. Please check your connection.');
+          confirmSaveBtn.disabled = false;
+          confirmSaveBtn.innerText = 'Save Document';
+        }
+      });
+    }
+  </script>
+{% endblock %}

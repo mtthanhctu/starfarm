@@ -1,0 +1,310 @@
+% Starfarm -- COLING 2027 System Demonstrations (draft, 29 Nov 2026)
+% Built with acl.sty (acl-org/acl-style-files). Before submitting, move the body into the OFFICIAL
+% COLING 2027 template (LaTeX/Overleaf) -- violations of format or page limit are desk-rejected.
+% Limit: 6 pages of main content; references, appendix, ethics/broader impact are extra.
+% Items marked TODO need the team's decision or a number that does not exist yet.
+\documentclass[11pt]{article}
+\usepackage[final]{acl}       % demo track is single-blind: names and affiliations are required
+\usepackage{times}
+\usepackage{latexsym}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+% \usepackage{inconsolata}  % enable in the official template
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{amssymb}
+\newcommand{\yes}{\checkmark}
+\newcommand{\no}{--}
+
+\title{Starfarm: Telling Adopted Agricultural Innovations from Mere Mentions\\
+in Multilingual News, Interviews and Videos}
+
+% TODO: full author list and order agreed by the team (STAR-FRAM author, Mathieu, Raphaëlle, ...)
+\author{Thanh Ma \\ College of ICT, Can Tho University \\ Can Tho, Vietnam \\
+  \texttt{mtthanh@ctu.edu.vn} \\\And
+  TODO co-authors \\ TODO affiliation \\ \texttt{TODO}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Monitoring agricultural innovation from text usually means counting how often a practice is mentioned.
+In news, project reports and farmer interviews, however, most mentions are plans, recommendations,
+trainings or negations, not evidence that farmers actually use the practice. We present
+\textbf{Starfarm}, an open-source web system that ingests web pages, documents and YouTube videos in any
+language, translates them, extracts entities and Problem--Practice--Actor--Impact frames, and decides for every practice
+whether the text reports it as negated, mentioned, planned, piloted, implemented or scaled, together
+with the evidence for its outcome. Adoption is kept separate from \emph{emergence} (novelty, growth,
+independent corroboration, recency), so a heavily discussed practice is not mistaken for an adopted one.
+Every decision is a readable rule over a highlighted text span; a learned screen, LIME/SHAP explanations
+and an in-app double-annotation workflow (Cohen's $\kappa$, Wilson intervals) support auditing and
+adaptation. On held-out Vietnamese agricultural news, open-vocabulary adoption rules raise
+document-level F1 from 0.156 to 0.451 over a lexicon-based baseline without loss on Cambodian
+interviews, and match a supervised screen trained on 200--400 in-domain labels; on 24 farmer
+videos they verify practices in 23 where the lexicon rules find almost none.
+Video: \url{TODO-youtube-link}; demo: \url{TODO-demo-url}; code: \url{TODO-github}.
+\end{abstract}
+
+\section{Introduction}
+Governments, development agencies and researchers want to know which farming innovations, such as
+alternate wetting and drying (AWD), drones, new varieties or crop conversions, are actually spreading, and
+where. Text is the cheapest window: agricultural news, extension reports, interviews and, increasingly,
+farmer videos. Existing \emph{weak-signal} and trend-detection methods rank terms by how often and how
+recently they appear \citep{ansoff1975,yoon2012}. A mention is not an adoption, though. In our
+Vietnamese news corpus only 17\% of passages report a practice that was actually tried or used; the
+rest are plans (\emph{the province will pilot drones}), recommendations, statistics, events or
+negations (\emph{many households have not yet applied biofloc}). Counting mentions therefore measures
+attention, not uptake.
+
+Deciding whether an event happened is the classic \emph{factuality} problem \citep{sauri2009factbank}
+and is related to hedge and speculation detection \citep{farkas2010conll}. Starfarm applies this idea to
+innovation monitoring and puts it in a tool that domain experts can use end to end: it collects sources,
+including speech, extracts what the text is about, reads whether the practice was adopted, grades the
+evidence, ranks emergence, and lets two annotators measure how far to trust the output on \emph{their}
+corpus. Starfarm serves the UN Sustainable Development Goals SDG~2 (zero hunger) and SDG~13 (climate action) by tracking climate-smart practices.
+
+\paragraph{Contributions.} (1) \textbf{PRAI-A}, a schema that adds an \emph{Adoption} axis, a
+six-stage ladder with an evidence grade, to Problem--Practice--Actor--Impact extraction, with a transparent
+rule engine that binds each practice to an adoption cue and reads its modality and negation.
+(2) An \textbf{open-vocabulary} extension that takes the practice from the noun phrase an adoption verb
+governs, so the engine works without a hand-built lexicon. (3) A \textbf{complete web system}
+(ingest, translation, transcription, NER, knowledge graph, signals, explanation, annotation and evaluation)
+that runs on a laptop CPU and offline. (4) A \textbf{two-corpus evaluation} with a held-out protocol showing
+where lexicon rules fail, how the open-vocabulary rules recover, and how many labels a learned screen
+needs to catch up.
+
+\section{Related Systems}
+\label{sec:related}
+Table~\ref{tab:compare} positions Starfarm. Weak-signal pipelines build keyword emergence maps from news
+\citep{yoon2012}; dynamic topic models such as BERTopic \citep{grootendorst2022bertopic} track topics over
+time. Both rank \emph{attention} and have no notion of adoption or evidence. General information-extraction
+tools such as GLiNER/GLiNER2 \citep{zaratiana2024gliner,zaratiana2025gliner2} find entities and relations, which
+Starfarm uses, but do not say whether an extracted practice was realised. Annotation platforms such as
+INCEpTION \citep{klie2018inception} support labelling but not domain decisions or evaluation of a
+decision procedure. Factuality corpora \citep{sauri2009factbank} define the linguistic problem but come with no
+end-user system. Starfarm is, to our knowledge, the first demo that combines adoption-stage factuality,
+evidence grading and emergence ranking, with an annotation loop to validate them on a new corpus.
+
+\begin{table}[t]
+\centering\small
+\setlength{\tabcolsep}{2pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+ & \rotatebox{70}{Keyword emergence} & \rotatebox{70}{BERTopic} & \rotatebox{70}{GLiNER2} & \rotatebox{70}{INCEpTION} & \rotatebox{70}{\textbf{Starfarm}} \\
+\midrule
+Adoption stage / factuality   & \no & \no & \no & \no & \yes \\
+Evidence span and grade       & \no & \no & \no & \no & \yes \\
+Emergence ranking             & \yes & \yes & \no & \no & \yes \\
+Entities, relations           & \no & \no & \yes & manual & \yes \\
+Web, files, YouTube (ASR)     & \no & \no & \no & files & \yes \\
+Translation of any language   & \no & \no & \no & \no & \yes \\
+Double annotation, $\kappa$, P/R/F1 & \no & \no & \no & partial & \yes \\
+Word-level explanations       & \no & \no & \no & \no & \yes \\
+Runs offline on a CPU         & \yes & \yes & \yes & \yes & \yes \\
+\bottomrule
+\end{tabular}}
+\caption{Capabilities compared with representative systems.}
+\label{tab:compare}
+\end{table}
+
+\section{System}
+\label{sec:system}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{signals_text.jpg}
+\caption{Analyze Text: four practices in a Vietnamese--English passage receive four different stages
+(Implemented with a 21\% result and comparison baseline, Planned, Negated). Practice and cue are
+highlighted; actor, place, problem and result spans are listed under each card.}
+\label{fig:ui}
+\end{figure*}
+
+\paragraph{Pipeline.} A run starts from pasted text, uploaded documents, or a file containing up
+to 200 links (web pages, YouTube videos, playlists or channels are found in any column and
+de-duplicated). Web pages are extracted with Trafilatura; videos are transcribed with Whisper
+\citep{radford2023whisper}, keeping upload date and channel as publication date and publisher. Text
+that is neither Vietnamese nor English, detected by Unicode script (e.g., Khmer, Thai), is translated
+to English. GLiNER2 then extracts entities and relations into a per-user \emph{Space} and knowledge
+graph, an optional LLM proposes PRAI frames, and the adoption engine below scores every document.
+Missing components are skipped with a stated reason, so a run always ends with signals.
+
+\paragraph{Adoption ladder.} For each sentence the engine finds practices (lexicon, Vietnamese
+open patterns such as \emph{m\^o h\`inh X} (`model X'), or the open-vocabulary extractor below) and binds each one to
+the nearest adoption cue within a clause (70 characters before, 45 after). The cue's verb class gives
+the stage (\emph{piloted} $\rightarrow$ Pilot, \emph{scaled up} $\rightarrow$ Scaled, \emph{applied}
+$\rightarrow$ Implemented). Modality is read only in the clause before the cue, where Vietnamese and
+English place tense and mood markers (\emph{s\~e}, \emph{will}, \emph{plans to}, \emph{should}, \emph{if}); a realis marker
+closer to the cue wins (\emph{according to the plan, the cooperative \textbf{has} applied\ldots}).
+Negation must be within two words of the cue, which keeps the Vietnamese word for drone (literally ``plane
+\textbf{without} pilot'', with the negator \emph{kh\^ong}) from negating the sentence. If no cue is found, an anaphor in the next sentence
+(\emph{this model}) may carry it. Each hit receives an evidence grade: none, qualitative, a number, or a
+number with a comparison or control. A document is \emph{verified} (VERIFY) when some practice
+reaches the chosen stage (Pilot by default).
+
+\paragraph{Open vocabulary.} Lexicons do not travel: our Cambodian lexicon misses 72\% of positive news
+passages (\S\ref{sec:eval}). In English text, when a sentence names no known practice, Starfarm
+takes the noun phrase governed by an adoption verb, actively (\emph{has invested in [dryers]}) or
+passively (\emph{[new lotus varieties] have been put into production}), up to six words and stopping at
+function words, so the practice is always a span of the text. Four filters, developed on a
+development split only, reject irrealis frames (\emph{to invest in}, \emph{need to be implemented},
+\emph{can be used}), gerunds used as nouns (\emph{the process of applying}), English negation
+(\emph{no orchards certified organic}) and generic or frame objects (\emph{agriculture},
+\emph{a period}, \emph{naturally}).
+
+\paragraph{Emergence, kept apart.} Near-duplicate reprints are merged with MinHash so that 25 copies of
+one story count once. Emergence combines four percentile ranks: novelty (distance to the $k$ nearest
+stories), growth, number of independent sources and recency (6-month window, configurable). The final
+label crosses the two axes, e.g. \emph{implemented $\times$ high emergence = emerging adopted
+innovation}, \emph{mention $\times$ high = weak signal}. When the corpus gives no basis to rank (no dates,
+ties), emergence is reported as undetermined instead of ``high''.
+
+\paragraph{Learning, explaining, auditing.} A learned screen (BGE-small embeddings \citep{xiao2023bge} plus
+rule features, logistic regression) lists documents the rules missed for review. LIME \citep{ribeiro2016lime}
+and SHAP \citep{lundberg2017shap} explain the rules, a TF-IDF model and the hybrid at word level, with
+deletion-based faithfulness checks. For any corpus the user can download a Gold template, have two people
+label it, and upload it to obtain precision, recall, F1 with Wilson intervals, Cohen's $\kappa$ and the
+list of errors, for the rules, the screen or their union.
+
+\paragraph{Implementation.} FastAPI, Jinja and vendored JavaScript (no CDN); MongoDB/Redis in
+production or in-memory in a one-click demo mode for macOS, Windows and Linux; Docker images for CPU
+and GPU. Heavy features (PyTorch NER, Whisper, LLM) are optional extras. The rule engine needs
+about 2\,ms per passage on one CPU core; all 11,493 VAAS passages, including emergence, take 56\,s. The
+code base has 150 automated tests run on three operating systems in CI.
+
+\section{Evaluation}
+\label{sec:eval}
+\paragraph{Data.} \textbf{Battambang}: 996 multi-sentence units from 62 interviews with Cambodian
+farmers (English translations), 50.6\% positive. \textbf{VAAS}: 11,493 units from 707 Vietnamese
+agricultural news articles in English (2021--2025), 17.1\% positive. \textbf{YouTube}: 1,238 passages
+from 24 Vietnamese farming programmes (speech recognition, then machine translation), with only automatic
+labels. A unit is positive when it reports a focal practice as actually tried or implemented by an
+identified actor; each corpus has a codebook with the same three conditions (practice named, realised,
+actor) and corpus-specific negatives (e.g., statistics-only news, presenter advice in videos).
+TODO: describe how the file labels were produced.
+
+\paragraph{Protocol.} VAAS was split \emph{by article} into a development and a test half
+(seed fixed before development; 353/354 articles). Open-vocabulary rules were written on the
+development half; supervised models use 5-fold cross-validation grouped by interview or article.
+95\% intervals come from 1,000 bootstrap resamples of interviews or articles; paired differences from
+2,000.
+
+\begin{table}[t]
+\centering\small
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{lcc}
+\toprule
+ & Battambang & VAAS test \\
+ & (in-domain) & (held out) \\
+\midrule
+Always positive         & .672 & .289 \\
+R0 rules, generic lexicon & .031 & .102 \\
+R1 + Battambang lexicon & \textbf{.832} {\scriptsize[.80,.86]} & .156 {\scriptsize[.13,.19]} \\
+R0 + open vocabulary    & .783 {\scriptsize[.75,.82]} & .449 {\scriptsize[.42,.48]} \\
+R1 + open vocabulary    & .820 {\scriptsize[.79,.85]} & \textbf{.451} {\scriptsize[.42,.48]} \\
+\midrule
+TF-IDF LR, other corpus & .709 & .023 \\
+TF-IDF LR, in-domain & .826 & .611$^\dagger$ \\
+BGE + LR, grouped CV$^\ddagger$ & .830 & .577 \\
+BGE + rule feat., grouped CV$^\ddagger$ & .850 & .577 \\
+\bottomrule
+\end{tabular}
+\caption{Document-level F1 (VERIFY). R1+open vs.\ R1: $-$0.011 [$-$0.034, +0.013] on Battambang,
++0.295 [+0.257, +0.332] on VAAS test. $^\dagger$Trained on the 5,702 VAAS development units.
+$^\ddagger$5-fold CV grouped by interview/article over the whole corpus (R1+open on all VAAS: .464).}
+\label{tab:main}
+\end{table}
+
+\paragraph{Lexicon rules do not transfer; open vocabulary does.} Table~\ref{tab:main}. The rules tuned on
+Battambang reach F1 0.832 there but 0.156 on news, where 72\% of positive passages contain no lexicon
+practice and a further 18\% are only ``mentioned'' because the cue is not one the lexicon expects. A
+supervised screen trained on the other corpus collapses (0.023). The open-vocabulary rules raise news F1 by
+0.30 at no measurable cost in-domain, and even without any Battambang lexicon reach 0.783 on the interviews.
+On news, sentence embeddings do not help either: BGE with or without rule features (0.577) stays below
+TF-IDF, so the gap is one of domain, not of representation.
+
+\paragraph{How many labels does a new corpus need?} Table~\ref{tab:curve} trains on $k$ VAAS
+development units (whole articles, 5 seeds) and tests on VAAS test. A TF-IDF screen needs about 400
+labels to equal the label-free rules; with rule features as inputs it equals them at 200 and is far
+stronger with 50--100 labels. Adding the 996 Battambang labels \emph{hurts} at every $k$, most with few
+VAAS labels (0.383 vs.\ 0.430 at $k$=100), because the corpora differ in genre and label distribution
+(51\% vs.\ 17\% positive). Bold marks the first $k$ at which a screen reaches the label-free rules. This is the workflow Starfarm
+supports: start with the rules, label a few hundred units with the built-in Gold template, then train
+the screen on the user's own corpus.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{rccc}
+\toprule
+$k$ & TF-IDF & + rule feat. & + Battambang \\
+\midrule
+0 & \multicolumn{3}{c}{rules R1+open: .451} \\
+50   & .197 & .392 & .393 \\
+100  & .200 & .430 & .383 \\
+200  & .280 & \textbf{.474} & .398 \\
+400  & \textbf{.471} & .503 & .454 \\
+800  & .523 & .534 & .489 \\
+1600 & .569 & .561 & .534 \\
+3200 & .600 & .597 & .583 \\
+5702 & .611 & .613 & .609 \\
+\bottomrule
+\end{tabular}
+\caption{F1 on VAAS test after training on $k$ in-domain units (mean of 5 seeds).
+Last column: TF-IDF + rule features trained on the $k$ units plus Battambang.}
+\label{tab:curve}
+\end{table}
+
+\paragraph{Agreement.} Two annotators label blind samples of 150 units per corpus (Battambang and VAAS:
+50 file-positive and 100 file-negative units, one per article or at most three per interview; YouTube:
+stratified by the automatic score), with the corpus codebooks; Starfarm's Gold workflow and a released
+script compute Cohen's $\kappa$ and population-weighted P/R/F1 against the adjudicated labels.
+TODO: $\kappa$ = .. (Battambang), .. (VAAS), .. (YouTube). As a provisional check, a large language
+model labelling the first 100 units of each sample blind agreed with the file labels at $\kappa$ = 0.66
+(Battambang) and 0.76 (VAAS); on the same units R1+open scores similar F1 against the file and against
+these blind labels (0.80 vs.\ 0.84 on Battambang; 0.74 vs.\ 0.75 on 53 VAAS test units).
+
+\paragraph{Error analysis.} Of the remaining false positives on news, 39\% are general passages and
+24\% statistics or result summaries (\emph{the province has 5,596 ha of crops applying VietGAP}), which
+the annotation guidelines label negative but which a sentence-level reading treats as realised use. Plans
+are handled well: 11\% of plan passages pass VERIFY. Noun phrases sometimes overrun into the next verb
+because the extractor uses no parser.
+
+\paragraph{Case study.} On all VAAS passages with dates, the practices that are both verified and highly
+emergent include integrated pest management, AI and smart technology, biological pesticides,
+automatic irrigation, sensors and smartphones. On the 24 Vietnamese farmer videos (1,238 passages), lexicon
+rules verify 2 passages; open-vocabulary rules verify 163 in 23 videos, mostly named bio-products and
+fertiliser regimes, resistant varieties and crop conversions. Presenter advice (\emph{we apply fertiliser
+after pruning}) is the main confusion, since the rules cannot tell who is speaking.
+
+\section{Demonstration}
+Visitors paste a passage in Vietnamese, English or Khmer and see the stages, cues and evidence
+(Figure~\ref{fig:ui}); upload a CSV of news and explore the adoption $\times$ emergence landscape and
+the sensitivity check; import a file of links to watch the pipeline transcribe and translate a video;
+and download a Gold template, label five units with a partner, and read their $\kappa$ and the
+system's errors. Target users are agricultural economists, extension services, development agencies
+and NLP researchers who need factuality-aware monitoring.
+
+\section{Limitations}
+Our labels are passage-level; inter-annotator agreement is TODO. The open-vocabulary extractor is English only; other languages are translated first, so translation
+errors propagate. The rules do not resolve coreference beyond one sentence and have no parser.
+Emergence needs dates and independent sources; without them it is reported as undetermined. Scores
+measure what texts \emph{report}, not verified field adoption, and news over-represents successful
+cooperatives. TODO: if inter-annotator agreement is moderate, state the ceiling it implies.
+
+\section*{License and Availability}
+Code: TODO-license (we propose Apache-2.0; requires agreement of the STAR-FRAM authors).
+Third-party components keep their licenses (GLiNER2 Apache-2.0, BGE MIT, vendored JavaScript
+libraries MIT/Apache, listed in the repository). The interview data cannot be released; the VAAS
+units, labels and split will be released TODO-conditions. TODO-URLs.
+
+\section*{Ethics and Broader Impact}
+Interviews were collected with informed consent (TODO: protocol/approval) and are used in translated,
+pseudonymised form. LLM and translation features call a configurable endpoint; for sensitive material
+the documentation recommends a local model, and the core engine never sends text off the machine.
+Adoption scores could be misread as proof of impact; the interface states that results are descriptive
+signals and shows the evidence span for every decision.
+
+\bibliography{starfarm}
+\end{document}

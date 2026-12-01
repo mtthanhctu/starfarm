@@ -1,0 +1,2 @@
+corpus,precision,recall,f1,accuracy,tp,fp,fn,tn,predicted_positive,auc,precision_ci,recall_ci,f1_ci
+VAAS all,0.4520943668753009,0.4771341463414634,0.4642768850432633,0.8114504480988428,939,1138,1029,8387,2077,,"[0.425, 0.479]","[0.454, 0.503]","[0.443, 0.485]"

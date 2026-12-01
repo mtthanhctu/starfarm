@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% set active_page = "login" %}
+
+{% block title %}Login | Starfarm{% endblock %}
+
+{% block content %}
+  <div class="flex-grow flex items-center justify-center px-6 py-12">
+    <div class="animate-fade-in max-w-[440px] w-full bg-[#fcfbf9] border border-[#eceae4] rounded-2xl p-8 lg:p-10 shadow-[0_4px_24px_rgba(28,28,28,0.03)] relative overflow-hidden">
+      <!-- Top gradient strip -->
+      <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-emerald-500 to-amber-400"></div>
+
+      <div class="text-center mb-8">
+        <div class="flex items-center justify-center gap-3 mb-3">
+          <img src="/static/logo.svg" alt="Starfarm Logo" class="w-8 h-8 transition-transform duration-300 hover:rotate-12 hover:scale-110">
+          <span class="font-semibold text-2xl tracking-tight">Starfarm</span>
+        </div>
+        <p class="text-[#5f5f5d] text-sm tracking-wide">Sign in to access the agricultural console</p>
+      </div>
+
+      {% if error %}
+      <div id="error-alert" class="animate-slide-down flex items-center justify-between gap-3 p-3.5 mb-6 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm" role="alert">
+        <div class="flex items-center gap-3">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="8" x2="12" y2="12"></line>
+            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+          </svg>
+          <span>{{ error }}</span>
+        </div>
+        <button onclick="dismissAlert('error-alert')" class="text-red-400 hover:text-red-600 focus:outline-none cursor-pointer p-0.5 rounded-lg hover:bg-red-100/50 transition-colors duration-150" aria-label="Close alert">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      {% endif %}
+
+      {% if demo_mode %}
+      <div class="p-3 mb-6 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs leading-relaxed">
+        <strong>Demo mode</strong> — data is kept in memory and lost on restart.
+        Sign in as <code class="font-semibold">{{ demo_username }}</code> with the password from
+        <code>ADMIN_PASSWORD</code> (default <code>adminpassword</code>).
+      </div>
+      {% endif %}
+      <form action="/login" method="POST" class="space-y-5">
+        <div class="flex flex-col gap-1.5">
+          <label for="username" class="text-xs font-semibold uppercase tracking-wider text-[#1c1c1c]/70">Username</label>
+          <input
+            type="text"
+            id="username"
+            name="username"
+            autocomplete="username"
+            required
+            placeholder="Enter username"
+            minlength="3"
+            class="w-full px-3.5 py-2.5 text-sm bg-[#fbfaf7] border border-[#eceae4] rounded-lg transition-all duration-200 placeholder:text-[#5f5f5d]/60 hover:border-[#1c1c1c]/30 focus:outline-none focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/15"
+          >
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label for="password" class="text-xs font-semibold uppercase tracking-wider text-[#1c1c1c]/70">Password</label>
+          <input
+            type="password"
+            id="password"
+            name="password"
+            autocomplete="current-password"
+            required
+            placeholder="Enter password"
+            class="w-full px-3.5 py-2.5 text-sm bg-[#fbfaf7] border border-[#eceae4] rounded-lg transition-all duration-200 placeholder:text-[#5f5f5d]/60 hover:border-[#1c1c1c]/30 focus:outline-none focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/15"
+          >
+        </div>
+
+        <button type="submit" class="btn-inset w-full py-2.5 mt-2 bg-[#1c1c1c] text-white font-medium rounded-lg text-sm cursor-pointer transition-all duration-200 hover:bg-[#2e2e2e] active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-emerald-500/30">
+          Sign in
+        </button>
+      </form>
+    </div>
+  </div>
+{% endblock %}
+
+{% block scripts %}
+  <script>
+    const form = document.querySelector('form');
+    if (form) {
+      form.addEventListener('submit', () => {
+        const btn = form.querySelector('button[type="submit"]');
+        if (btn) { btn.disabled = true; btn.innerText = 'Processing...'; }
+      });
+    }
+  </script>
+{% endblock %}
