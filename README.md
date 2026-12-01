@@ -304,8 +304,9 @@ If you use Starfarm, please cite:
   booktitle = {Proceedings of COLING 2027: System Demonstrations},
   year      = {2027},
   note      = {Under review}
-} -->
 ```
+} -->
+
 
 ## License
 
